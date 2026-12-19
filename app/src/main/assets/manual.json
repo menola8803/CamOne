@@ -1,5 +1,5 @@
 {
-  "version": "1.16.3",
+  "version": "1.17.0",
   "sv": [
     {
       "title": "Kameran",
@@ -7,7 +7,7 @@
         "Lägena Pro, Natt, Video, Foto, Porträtt, Panorama, Dubbel och Skanna ligger i glasmenyn längst ner. Svep i sidled på menyn eller i sökaren för att byta läge, eller tryck på läget.",
         "Linserna: .6 är ultravidvinkeln (16 mm), 1× huvudkameran (24 mm) och 2× telelinsen (47 mm). Nyp för att zooma upp till 10×. En liten etikett visar vilken lins som tar över. I Video är 2 och 5 digital zoom: filmen tas med telefonens standardkamera, samma som LineageOS kameraapp, som inte har telelinsen.",
         "Tryck i sökaren för att fokusera och dra sedan uppåt eller nedåt för att ändra exponeringen.",
-        "Övre raden: blixt, självutlösare, bildformat (4:3, 1:1, 16:9, 3:2 eller Full – i video upplösning och 30 eller 60 fps), live-filter, rutnät och kugghjulet för Inställningar. Knappar som är påslagna lyser starkare guld.",
+        "Övre raden: blixt, självutlösare (med Fjärr för fjärrutlösaren), bildformat (4:3, 1:1, 16:9, 3:2 eller Full – i video upplösning och 30 eller 60 fps), live-filter, rutnät och kugghjulet för Inställningar. Knappar som är påslagna lyser starkare guld.",
         "Volymknapparna tar bild. Under Inställningar › Allmänt kan de i stället zooma eller ändra volymen.",
         "Tryck på avtryckaren för en bild. Håll in den i Foto och Pro för serietagning: bilderna tas i följd så länge du håller in (högst 50) och antalet syns i knappen. Serien tas utan blixt och fungerar inte med RAW eller när HDR läggs ihop av appen.",
         "Miniatyren till vänster om avtryckaren öppnar den senaste bilden. Knappen till höger byter till framkameran."
@@ -55,6 +55,18 @@
         "Slow motion: välj bildfrekvens (t.ex. 120, 240 eller 480 fps – det kameran klarar visas). Filmen sparas i 30 bilder per sekund och spelas upp 4, 8 eller 16 gånger långsammare. Slow motion spelas in med huvudkameran, utan ljud och utan live-filter. Klockan visar inspelad tid och filmens längd.",
         "Tidsförlopp: välj tid mellan bilderna (0,5, 1, 2 eller 5 s). En bild tas per intervall och filmen spelas upp 15–150 gånger snabbare. Live-filtret följer med. Ställ telefonen stadigt, till exempel på ett stativ.",
         "Filmerna heter …_SLOMO240.mp4 och …_TIMELAPSE.mp4. Paus finns bara i vanlig video."
+      ]
+    },
+    {
+      "title": "Fjärrutlösare",
+      "items": [
+        "Ta bilden med en vanlig tv-fjärrkontroll. Tryck på självutlösarknappen tills den visar en fjärrkontroll i guld (Av → 3 s → 5 s → 10 s → Fjärr). Fjärr finns i Foto, Porträtt, Natt och Pro.",
+        "Rikta fjärrkontrollen mot kameran och tryck på valfri knapp. Kameran ser fjärrkontrollens lampa var som helst i bilden, blinkar två gånger och tar sedan bilden. Med bakkameran blinkar blixtlampan, med frontkameran blinkar skärmen. Avtryckaren och volymknapparna gör samma sak.",
+        "Under blinkandet hörs tick, tick och sedan ett mekaniskt slutarljud som på en gammal kamera. Tryck på skärmen eller avtryckaren för att avbryta. Efter en bild väntar fjärrutlösaren 3 sekunder innan den lyssnar igen.",
+        "Bildrutan: en ruta med guldhörn bestämmer vad som kommer med i bilden. Nyp för att göra den större eller mindre och dra med ett finger för att flytta den. Det som ligger utanför blir mörkare och skärs bort. Vid rutan står hur stor bilden blir, till exempel 75 % · 7,1 MP. Kameran zoomar inte, så den ser fjärrkontrollen i hela bilden. Knapparna .6, 1, 2 och 5 väljer fortfarande objektiv.",
+        "Syns fjärrkontrollens lampa i bilden (om du håller in knappen) suddas den bort direkt.",
+        "Prova först att kameran ser fjärrkontrollen: rikta den mot kameran och tryck. En lila eller vit prick ska blinka i sökaren. Telefonens kameror släpper bara igenom lite infrarött ljus, så det går bäst på några meters håll och inte rakt mot en stark lampa.",
+        "Under Inställningar › Fjärrutlösare väljer du vilken kamera som ser fjärrkontrollen. Samma som fotar är förval. Frontkameran: du riktar fjärrkontrollen mot skärmsidan medan bakkameran tar bilden (Foto, vanligt foto utan HDR). Båda kamerorna är då igång samtidigt och bilderna kan bli mindre – storleken står på sidan Kameror. Där stänger du också av ljudet, borttagningen av IR-ljus och bildrutan (då zoomar nypandet som vanligt)."
       ]
     },
     {
@@ -118,6 +130,7 @@
       "items": [
         "Språk (Svenska eller English) och tema (Mörk eller Beige). Kameran, bildvisaren och redigeraren är alltid mörka.",
         "Foto, Video, Sökare och Allmänt: bildformat, filformat, kvalitet, Ultra HDR, stabilisering, ljud, rutnät, vattenpass, slutarljud, vibration och volymknappar.",
+        "Fjärrutlösare: vilken kamera som ser fjärrkontrollen, ljud som en gammal kamera, borttagning av IR-ljus och bildrutan.",
         "Vattenstämpel (Foto, av från början): din text i nedre vänstra hörnet på foton, med en tunn guldlinje – och om du vill brännvidd, bländare, slutartid, ISO och datum på raden under. Förhandsvisningen visar hur den blir, och i sökaren syns den där den hamnar på bilden. Filmer och RAW-filer får ingen vattenstämpel.",
         "Spara plats (Allmänt, av från början): när du slår på den frågar telefonen om platsbehörighet. Därefter sparas GPS-positionen i foton och filmer. Appen lyssnar bara på platsen medan kameran är öppen och använder Androids egna platstjänster.",
         "Kameror visar vad telefonen ger appen tillgång till: varje lins, bildfrekvens, slow motion (och vilka val appen erbjuder), vilket kamerapar Dubbel använder, kodaren för dubbelvideo, platstjänster, RAW, 1440p-video, Ultra HDR, HDR-video och dolda högupplösta inställningar. Rapporten kan kopieras eller delas."
@@ -147,7 +160,7 @@
         "The modes Pro, Night, Video, Photo, Portrait, Panorama, Dual and Scan are in the glass menu at the bottom. Swipe sideways on the menu or in the viewfinder to change mode, or tap a mode.",
         "The lenses: .6 is the ultra-wide (16 mm), 1× the main camera (24 mm) and 2× the telephoto (47 mm). Pinch to zoom up to 10×. A small label shows which lens takes over. In Video, 2 and 5 are digital zoom: video is recorded with the phone's standard camera, the same as the LineageOS camera app, which has no telephoto lens.",
         "Tap the viewfinder to focus, then drag up or down to change the exposure.",
-        "Top row: flash, self-timer, aspect ratio (4:3, 1:1, 16:9, 3:2 or Full – in video the resolution and 30 or 60 fps), live filter, grid and the gear for Settings. Buttons that are on glow brighter gold.",
+        "Top row: flash, self-timer (with Remote for the remote shutter), aspect ratio (4:3, 1:1, 16:9, 3:2 or Full – in video the resolution and 30 or 60 fps), live filter, grid and the gear for Settings. Buttons that are on glow brighter gold.",
         "The volume keys take a photo. Under Settings › General they can zoom or change the volume instead.",
         "Tap the shutter for one photo. Hold it in Photo and Pro for burst: photos are taken one after another for as long as you hold (up to 50) and the count shows in the button. Burst is taken without flash and doesn't work with RAW or when the app merges HDR.",
         "The thumbnail left of the shutter opens the latest photo. The button on the right switches to the front camera."
@@ -195,6 +208,18 @@
         "Slow motion: choose the frame rate (for example 120, 240 or 480 fps – what the camera can do is shown). The video is saved at 30 frames per second and plays 4, 8 or 16 times slower. Slow motion is recorded with the main camera, without sound and without the live filter. The clock shows the recorded time and the length of the clip.",
         "Time-lapse: choose the time between frames (0.5, 1, 2 or 5 s). One frame is taken per interval and the video plays 15–150 times faster. The live filter is included. Keep the phone steady, for example on a tripod.",
         "The videos are named …_SLOMO240.mp4 and …_TIMELAPSE.mp4. Pause is only available in normal video."
+      ]
+    },
+    {
+      "title": "Remote shutter",
+      "items": [
+        "Take the photo with an ordinary TV remote. Tap the timer button until it shows a gold remote (Off → 3 s → 5 s → 10 s → Remote). Remote is available in Photo, Portrait, Night and Pro.",
+        "Point the remote at the camera and press any button. The camera sees the remote's lamp anywhere in the picture, blinks twice and then takes the photo. With the back camera the flash blinks, with the front camera the screen blinks. The shutter button and the volume keys do the same.",
+        "While it blinks you hear tick, tick and then a mechanical shutter sound like an old camera. Tap the screen or the shutter button to cancel. After a photo the remote shutter waits 3 seconds before it listens again.",
+        "The photo frame: a frame with gold corners decides what is in the photo. Pinch to make it bigger or smaller and drag with one finger to move it. Everything outside is darkened and cut away. Next to the frame you see how big the photo will be, for example 75 % · 7.1 MP. The camera doesn't zoom, so it sees the remote in the whole picture. The .6, 1, 2 and 5 buttons still choose the lens.",
+        "If the remote's lamp shows in the photo (when you hold the button down), it is blurred away straight away.",
+        "First check that the camera sees the remote: point it at the camera and press. A purple or white dot should blink in the viewfinder. The phone's cameras only let a little infrared light through, so it works best from a few metres and not straight into a bright lamp.",
+        "Under Settings › Remote shutter you choose which camera sees the remote. Same as the photo is the default. Front camera: you point the remote at the screen side while the back camera takes the photo (Photo, a normal photo without HDR). Both cameras then run at once and the photos can be smaller – the size is shown on the Cameras page. There you also turn off the sound, the IR light removal and the photo frame (then pinching zooms as usual)."
       ]
     },
     {
@@ -258,6 +283,7 @@
       "items": [
         "Language (Svenska or English) and theme (Dark or Beige). The camera, viewer and editor are always dark.",
         "Photo, Video, Viewfinder and General: aspect ratio, file format, quality, Ultra HDR, stabilization, sound, grid, level, shutter sound, vibration and volume keys.",
+        "Remote shutter: which camera sees the remote, old camera sound, IR light removal and the photo frame.",
         "Watermark (Photo, off from the start): your text in the bottom-left corner of photos, with a thin gold line – and if you like, focal length, aperture, shutter speed, ISO and date on the line below. The preview shows how it looks, and the viewfinder shows it where it lands on the photo. Videos and RAW files get no watermark.",
         "Save location (General, off from the start): when you turn it on, the phone asks for location permission. After that the GPS position is saved in photos and videos. The app only listens for the location while the camera is open and uses Android's own location services.",
         "Cameras shows what the phone gives the app access to: each lens, frame rates, slow motion (and the choices the app offers), the camera pair Dual uses, the dual video encoder, location services, RAW, 1440p video, Ultra HDR, HDR video and hidden high-resolution settings. The report can be copied or shared."

@@ -21,6 +21,9 @@ enum class CameraMode(@StringRes val label: Int) {
     SCAN(R.string.mode_scan);
 
     val isVideo get() = this == VIDEO
+
+    /** Fjärrutlösaren (Fjärr i självutlösarknappen) finns i fotolägena. */
+    val hasRemote get() = this == PHOTO || this == PORTRAIT || this == NIGHT || this == PRO
 }
 
 /** Läget Skanna: QR- och streckkoder, eller dokument som blir en PDF. */
@@ -174,6 +177,21 @@ data class CameraUiState(
     val panoVfov: Float = 75f,
     /** Läget Dubbel: kamerorna är bundna för dubbelvideo (går att spela in). */
     val dualVideoReady: Boolean = false,
+
+    /** Fjärrutlösaren lyssnar efter fjärrkontrollen (självutlösaren står på Fjärr och kameran är bunden). */
+    val remoteListening: Boolean = false,
+    /** Frontkameran ser fjärrkontrollen medan bakkameran fotar. */
+    val remoteFrontWatch: Boolean = false,
+    /** Blink 1 eller 2 före bilden (0 = inget pågår). */
+    val remoteBlink: Int = 0,
+    /** Blinkandet startades av fjärrkontrollen (annars av avtryckaren). */
+    val remoteByRemote: Boolean = false,
+    /** Var lampan syntes, i sökaren (0–1), eller null. */
+    val remoteSpot: Pair<Float, Float>? = null,
+    /** Bildrutan som bestämmer vad som kommer med i bilden. */
+    val remoteFrame: RemoteFrame = RemoteFrame(),
+    /** Fotots bildpunkter i valt bildformat (för megapixlarna vid rutan). */
+    val remotePhotoPixels: Long = 0L,
 
     /** Håll in avtryckaren för serietagning (Foto och Pro, inte med HDR-sammanslagning eller RAW). */
     val burstAvailable: Boolean = false,

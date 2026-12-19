@@ -81,6 +81,7 @@ import se.snc.camera.data.AspectOption
 import se.snc.camera.data.FlashOption
 import se.snc.camera.data.GridOption
 import se.snc.camera.data.MediaRepository
+import se.snc.camera.data.RemoteWatch
 import se.snc.camera.data.TimerOption
 import se.snc.camera.data.VideoQualityOption
 import se.snc.camera.util.await
@@ -149,6 +150,13 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         const val BURST_IN_FLIGHT = 2
         /** Pro-hjälpmedlens analysbild (4:3). */
         val ASSIST_SIZE = Size(640, 480)
+        /** Fjärrutlösaren: tiderna för blinken (ms). */
+        const val REMOTE_BLINK_ON_MS = 220L
+        const val REMOTE_BLINK_GAP_MS = 480L
+        const val REMOTE_SETTLE_MS = 420L
+        const val REMOTE_COOLDOWN_MS = 3000L
+        /** Lyste lampan så här nyss (ms före bilden) kan den synas i bilden. */
+        const val REMOTE_LIT_MS = 700L
     }
 
     private val context get() = getApplication<Application>()
@@ -187,6 +195,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     private val motion by lazy { MotionMeter(context) { steady -> onSteadyChanged(steady) } }
     private val stackAnalyzer = ImageAnalysis.Analyzer { image ->
         try {
+            if (stackSession == null) remoteFeed.feed(image)
             val session = stackSession
             if (session != null && !session.finished) {
                 if (session.seen == 0) {
@@ -292,6 +301,28 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     val docEdit: StateFlow<DocEdit?> = _docEdit.asStateFlow()
     private val docPageFiles = mutableListOf<File>()
 
+    // Fjärrutlösaren (RemoteShutter.kt, IrDetector.kt): en tv-fjärrkontrolls lampa som blinkar i bilden
+    private val remoteSounds = RemoteSounds()
+    private val remoteFeed = RemoteFeed { spot -> viewModelScope.launch { onRemoteSpot(spot) } }
+    private var remoteAnalysis: ImageAnalysis? = null
+    private var remoteJob: Job? = null
+    private var remoteFrontFailShown = false
+    private var remoteFailShown = false
+    /** Sökarens form (bredd/höjd, stående), för att placera lampan i sökaren. */
+    private var viewfinderRatio = 3f / 4f
+
+    /** Det som fjärrutlösaren vet när bilden tas: lampan, bildrutan och hur telefonen hölls. */
+    private class RemoteShot(
+        val spot: IrSpot?,
+        val frame: RemoteFrame?,
+        val rotation: Int,
+        val front: Boolean,
+        val mirrorSaved: Boolean,
+        val sound: Boolean,
+        val irRemoval: Boolean,
+        val startedMs: Long
+    )
+
     // Serietagning: håll in avtryckaren
     private var burstJob: Job? = null
     @Volatile private var burstHeld = false
@@ -357,7 +388,9 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val stabilization: Boolean,
         val maxQuality: Boolean,
         val jpegQuality: Int,
-        val videoFps: Int
+        val videoFps: Int,
+        val remote: Boolean,
+        val remoteWatch: RemoteWatch
     )
 
     init {
@@ -381,7 +414,12 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             settingsRepo.settings
-                .map { BindKey(it.aspect, it.hdr, it.videoQuality, it.videoStabilization, it.maxQuality, it.jpegQuality, it.videoFps) }
+                .map {
+                    BindKey(
+                        it.aspect, it.hdr, it.videoQuality, it.videoStabilization, it.maxQuality, it.jpegQuality, it.videoFps,
+                        it.timer == TimerOption.REMOTE, it.remoteWatch
+                    )
+                }
                 .distinctUntilChanged()
                 .drop(1) // första värdet hanteras av start/attach – rebinda bara vid ändringar
                 .collect { if (initialized) rebind() }
@@ -412,6 +450,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
 
     fun detach() {
         countdownJob?.cancel()
+        stopRemote()
         burstHeld = false
         burstJob?.cancel()
         recording?.stop()
@@ -457,6 +496,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         scanExecutor.shutdown()
         runCatching { DocumentPdf.pagesDir(context).deleteRecursively() }
         sound.release()
+        remoteSounds.release()
         portrait.close()
         super.onCleared()
     }
@@ -548,6 +588,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         stopStacking()
         stopAssist()
         stopScan()
+        stopRemote()
         cancelPanorama()
         panoAnalysis = null
         // Slow motion med Camera2 stängs (öppnas igen nedan om det fortfarande gäller)
@@ -561,6 +602,17 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
 
         // Fram och bak samtidigt
         if (st.mode == CameraMode.DUAL) return bindDual(cp, owner, view, hasFront, hasBack)
+
+        // Fjärrutlösaren: frontkameran ser fjärrkontrollen medan bakkameran fotar (Foto). Går det inte
+        // lyssnar kameran som fotar i stället.
+        val remote = remoteWanted(st.mode, s)
+        if (remote && s.remoteWatch == RemoteWatch.FRONT && st.mode == CameraMode.PHOTO && !front && hasFront) {
+            if (bindRemoteFront(cp, owner, view, s, hasFront, hasBack)) return true
+            if (!remoteFrontFailShown) {
+                remoteFrontFailShown = true
+                showMessage(R.string.msg_remote_front_failed)
+            }
+        }
 
         // Slow motion: undersök en gång vad kamerorna klarar och välj CameraX eller Camera2
         val slowWanted = st.mode == CameraMode.VIDEO && st.videoStyle == VideoStyle.SLOW_MOTION && !front
@@ -584,6 +636,9 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         // Pro-hjälpmedlen: en liten analysbild till. Går bindningen inte med den (t.ex. RAW + JPEG) binds
         // samma försök utan, med ett meddelande.
         var allowAssist = true
+        // Fjärrutlösaren: en analysbild för lampan (i natt och HDR används de stora bildrutorna, i Pro med
+        // hjälpmedel deras analysbild). Går bindningen inte med den binds samma försök utan.
+        var allowRemote = true
         fun attempt(useExtension: Boolean, stabilization: Boolean, highFps: Boolean, cameraBase: CameraSelector): Camera? {
             val selector = if (useExtension && wantedExtension != null && ext != null) {
                 ext.getExtensionEnabledCameraSelector(cameraBase, wantedExtension)
@@ -613,6 +668,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             var aa: ImageAnalysis? = null
             var sa: ImageAnalysis? = null
             var pa: ImageAnalysis? = null
+            var ra: ImageAnalysis? = null
             // Natt (utan tillverkarens nattläge) och HDR i Foto (utan tillverkarens HDR) läggs ihop i appen
             val stacking = (st.mode == CameraMode.NIGHT || (st.mode == CameraMode.PHOTO && s.hdr)) &&
                 !(useExtension && wantedExtension != null)
@@ -755,6 +811,22 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                         .build()
                     useCases += aa
                 }
+                if (remote && aa == null && allowRemote) {
+                    ra = ImageAnalysis.Builder()
+                        .setResolutionSelector(
+                            ResolutionSelector.Builder()
+                                .setAspectRatioStrategy(photoAspect)
+                                .setResolutionStrategy(
+                                    ResolutionStrategy(Size(1280, 960), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)
+                                )
+                                .build()
+                        )
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+                        .setTargetRotation(Surface.ROTATION_0)
+                        .build()
+                    useCases += ra
+                }
             }
 
             // Live-filter i video: effekten läggs på sökaren och filmen. Tidsförlopp: en effekt bara på
@@ -787,7 +859,12 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 nightAnalysis = na
                 na?.setAnalyzer(analysisExecutor, stackAnalyzer)
                 assistAnalysis = aa
-                aa?.setAnalyzer(analysisExecutor, assistAnalyzer)
+                aa?.setAnalyzer(
+                    analysisExecutor,
+                    if (remote) ImageAnalysis.Analyzer { img -> remoteFeed.feed(img); assistAnalyzer.analyze(img) } else assistAnalyzer
+                )
+                remoteAnalysis = ra
+                ra?.setAnalyzer(analysisExecutor, remoteFeed.analyzer)
                 scanAnalysis = sa
                 sa?.setAnalyzer(scanExecutor, scanAnalyzer)
                 panoAnalysis = pa
@@ -804,6 +881,15 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                     } else {
                         videoFilterAllowed = false
                         showMessage(R.string.msg_video_filter_failed)
+                    }
+                    return attempt(useExtension, stabilization, highFps, cameraBase)
+                }
+                if (ra != null) {
+                    // Fjärrutlösarens analysbild får inte plats: kameran startar utan (avtryckaren fungerar)
+                    allowRemote = false
+                    if (!remoteFailShown) {
+                        remoteFailShown = true
+                        showMessage(R.string.msg_remote_failed)
                     }
                     return attempt(useExtension, stabilization, highFps, cameraBase)
                 }
@@ -912,6 +998,15 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         if (nightAnalysis != null) motion.start() else motion.stop()
+        val listening = remote && (remoteAnalysis != null || assistAnalysis != null || nightAnalysis != null)
+        if (listening) {
+            remoteFeed.sensorDegrees = cam.cameraInfo.sensorRotationDegrees
+            remoteFeed.restart()
+            remoteFeed.enabled = true
+            val source = remoteAnalysis ?: assistAnalysis ?: nightAnalysis
+            Log.i(TAG, "Fjärr: lyssnar (analys ${source?.resolutionInfo?.resolution}, kamera $boundId, ${cam.cameraInfo.sensorRotationDegrees}°)")
+        }
+        _state.update { it.copy(remoteListening = listening, remoteFrontWatch = false, remotePhotoPixels = photoPixels(s)) }
         nightAnalysis?.let { Log.i(TAG, "Natt: analys ${it.resolutionInfo?.resolution} bunden, kamera $boundId") }
         assistAnalysis?.let { Log.i(TAG, "Hjälpmedel: analys ${it.resolutionInfo?.resolution} bunden, kamera $boundId") }
         scanAnalysis?.let { Log.i(TAG, "Skanna: ${_state.value.scanKind} analys ${it.resolutionInfo?.resolution} bunden, kamera $boundId") }
@@ -1991,7 +2086,10 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Sökarens form från skärmen (lång sida / kort sida), för helskärmsbilder. */
     fun setViewfinderSize(width: Int, height: Int) {
-        if (width > 0 && height > 0) viewfinderLongShort = maxOf(width, height).toFloat() / minOf(width, height)
+        if (width > 0 && height > 0) {
+            viewfinderLongShort = maxOf(width, height).toFloat() / minOf(width, height)
+            viewfinderRatio = width.toFloat() / height
+        }
     }
 
     /**
@@ -2005,13 +2103,14 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         filter: LiveFilter,
         format: PhotoFormat,
         quality: Int,
-        watermark: AppSettings? = null
+        watermark: AppSettings? = null,
+        remote: RemoteShot? = null
     ): Uri =
         withContext(Dispatchers.Default) {
             val convert = format == PhotoFormat.HEIF || format == PhotoFormat.PNG
             val crop = aspect.croppedAfter
             val stamp = watermark?.watermark == true
-            if (!convert && !crop && !filter.isActive && !stamp) return@withContext uri
+            if (!convert && !crop && !filter.isActive && !stamp && remote == null) return@withContext uri
             val media = sncApp.mediaRepository
             if (convert) showMessage(R.string.msg_saving_format)
             val exif = media.readExif(uri)
@@ -2028,6 +2127,8 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 bmp = bmp.centerCropToRatio(ratio).also { if (it !== source) source.recycle() }
             }
+            // Fjärrutlösaren: fjärrkontrollens lampa bort och bildrutan, före filter och vattenstämpel
+            if (remote != null) bmp = applyRemote(bmp, remote)
             if (filter.isActive) {
                 val filtered = bmp.withColorMatrix(filter.matrix())
                 bmp.recycle()
@@ -2057,6 +2158,313 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             bmp.recycle()
             result
         }
+
+    // ---------------------------------------------------------------------------------------------
+    // Fjärrutlösare
+    // ---------------------------------------------------------------------------------------------
+
+    /** Fjärrutlösaren gäller i fotolägena när självutlösaren står på Fjärr. */
+    private fun remoteWanted(mode: CameraMode, s: AppSettings) = s.timer == TimerOption.REMOTE && mode.hasRemote
+
+    /** Slutar lyssna och avbryter ett pågående blinkande (innan kameran binds om). */
+    private fun stopRemote() {
+        remoteJob?.cancel()
+        remoteJob = null
+        remoteFeed.enabled = false
+        runCatching { remoteAnalysis?.clearAnalyzer() }
+        remoteAnalysis = null
+        _state.update { it.copy(remoteListening = false, remoteFrontWatch = false, remoteBlink = 0, remoteSpot = null) }
+    }
+
+    /** Fotots bildpunkter i valt bildformat (för megapixlarna vid bildrutan). */
+    private fun photoPixels(s: AppSettings): Long {
+        val res = imageCapture?.resolutionInfo?.resolution ?: nightAnalysis?.resolutionInfo?.resolution ?: return 0L
+        return RemoteMath.croppedPixels(res.width, res.height, cropRatioFor(s.aspect) ?: (4f / 3f))
+    }
+
+    /** Bildrutan: flytta (andel av sökaren) och ändra storlek (nyp). */
+    fun moveRemoteFrame(dx: Float, dy: Float) {
+        if (_state.value.remoteBlink > 0) return
+        _state.update { it.copy(remoteFrame = it.remoteFrame.moved(dx, dy)) }
+    }
+
+    fun scaleRemoteFrame(factor: Float) {
+        if (_state.value.remoteBlink > 0) return
+        _state.update { it.copy(remoteFrame = it.remoteFrame.scaled(factor)) }
+    }
+
+    /** Avbryter blinkandet före bilden (tryck på skärmen eller avtryckaren). */
+    fun cancelRemote() {
+        if (remoteJob?.isActive == true) {
+            Log.i(TAG, "Fjärr: avbrutet")
+            remoteJob?.cancel()
+        }
+    }
+
+    /** Lampsökaren såg fjärrkontrollen blinka. */
+    private fun onRemoteSpot(spot: IrSpot) {
+        val st = _state.value
+        if (!st.remoteListening || st.remoteBlink > 0 || st.isCapturing || st.countdown > 0 || st.isRecording) return
+        if (remoteJob?.isActive == true || !remoteWanted(st.mode, settings.value)) return
+        // Frontkameran som ser: lampan är inte i bakkamerans bild
+        val view = if (st.remoteFrontWatch) null else RemoteMath.fullToView(spot.x, spot.y, viewfinderRatio, mirrored = st.lensFront)
+        startRemoteSequence(if (st.remoteFrontWatch) null else spot, view, byShutter = false)
+    }
+
+    /** Blixtlampan (bakkameran) eller skärmen (frontkameran) tänds eller släcks. */
+    private fun remoteLight(on: Boolean, front: Boolean) {
+        if (front) {
+            _state.update { it.copy(screenFlash = on) }
+        } else if (_state.value.hasFlashUnit) {
+            runCatching { camera?.cameraControl?.enableTorch(on) }
+        }
+    }
+
+    /**
+     * Två blink med tick (som en gammal kamera), sedan bilden med ett mekaniskt slutarljud. [spot] är
+     * lampan i den stående helbilden, [spotView] i sökaren (för ringen).
+     */
+    private fun startRemoteSequence(spot: IrSpot?, spotView: Pair<Float, Float>?, byShutter: Boolean) {
+        val s = settings.value
+        val front = _state.value.lensFront
+        remoteFeed.detector.pause(Long.MAX_VALUE)
+        remoteJob?.cancel()
+        Log.i(TAG, "Fjärr: ${if (byShutter) "avtryckaren" else "fjärrkontrollen"} – blinkar två gånger (${if (front) "skärmen" else "blixtlampan"}, ljud ${if (s.remoteSound) "på" else "av"})")
+        remoteJob = viewModelScope.launch {
+            try {
+                for (i in 1..2) {
+                    _state.update { it.copy(remoteBlink = i, remoteSpot = spotView, remoteByRemote = !byShutter) }
+                    if (s.remoteSound) remoteSounds.tick()
+                    remoteLight(true, front)
+                    delay(REMOTE_BLINK_ON_MS)
+                    remoteLight(false, front)
+                    delay(if (i == 1) REMOTE_BLINK_GAP_MS else REMOTE_SETTLE_MS)
+                }
+                val st = _state.value
+                val frame = if (s.remoteFrame) st.remoteFrame.takeIf { it.scale < 0.999f } else null
+                val shot = RemoteShot(
+                    spot = spot,
+                    frame = frame,
+                    rotation = targetRotation,
+                    front = st.lensFront,
+                    mirrorSaved = st.lensFront && s.mirrorFront,
+                    sound = s.remoteSound,
+                    irRemoval = s.remoteIrRemoval,
+                    startedMs = SystemClock.elapsedRealtime()
+                )
+                _state.update { it.copy(remoteBlink = 0) }
+                Log.i(
+                    TAG,
+                    "Fjärr: bilden tas, bildruta ${frame?.let { "${Math.round(it.scale * 100)} % vid ${"%.2f".format(Locale.ROOT, it.cx)}, ${"%.2f".format(Locale.ROOT, it.cy)}" } ?: "av"}"
+                )
+                when {
+                    st.mode == CameraMode.NIGHT && nightAnalysis != null -> takeStackShot(shot)
+                    st.mode == CameraMode.PHOTO && nightAnalysis != null -> takeHdrShot(shot)
+                    else -> takePhoto(shot)
+                }
+            } finally {
+                remoteLight(false, front)
+                _state.update { it.copy(remoteBlink = 0, remoteSpot = null) }
+                // En stund innan nästa knapptryck räknas
+                remoteFeed.detector.pause(SystemClock.elapsedRealtime() + REMOTE_COOLDOWN_MS)
+            }
+        }
+    }
+
+    /** Slutarljudet: det gamla kameraljudet för fjärrbilder (om det är på), annars det vanliga. */
+    private fun playShutter(s: AppSettings, remote: RemoteShot?) {
+        if (remote != null && remote.sound) remoteSounds.shutter()
+        else if (s.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+    }
+
+    /**
+     * Fjärrbilden: fjärrkontrollens lampa suddas bort om den lyste alldeles nyss och syns i bilden, och
+     * bilden beskärs till bildrutan. [src] är den färdigvridna bilden i valt bildformat (som sökaren).
+     */
+    private fun applyRemote(src: Bitmap, shot: RemoteShot): Bitmap {
+        var bmp = src
+        val flipX = shot.front && !shot.mirrorSaved
+        // Lampans läge i bilden, räknat i den obeskurna bilden
+        val spot = shot.spot
+        val lit = spot != null && shot.irRemoval && remoteFeed.detector.watchSeenMs >= shot.startedMs - REMOTE_LIT_MS
+        var spotPx: Pair<Float, Float>? = null
+        var searchR = 0f
+        if (spot != null && lit) {
+            val w = bmp.width
+            val h = bmp.height
+            val ratio = minOf(w, h).toFloat() / maxOf(w, h)
+            RemoteMath.fullToView(spot.x, spot.y, ratio, mirrored = shot.front)?.let { (vx, vy) ->
+                val (px, py) = RemoteMath.viewToPhoto(vx, vy, shot.rotation, flipX)
+                spotPx = px * w to py * h
+                searchR = maxOf(0.025f * minOf(w, h), 3f * spot.size * maxOf(w, h))
+            }
+        }
+        // Bildrutan: beskär (ritas i en ny bitmapp som går att ändra)
+        val frame = shot.frame
+        if (frame != null) {
+            val w = bmp.width
+            val h = bmp.height
+            val r = RemoteMath.frameInPhoto(frame, shot.rotation, flipX)
+            val left = (r.left * w).toInt().coerceIn(0, w - 1)
+            val top = (r.top * h).toInt().coerceIn(0, h - 1)
+            val cw = (r.width * w).toInt().coerceIn(1, w - left)
+            val ch = (r.height * h).toInt().coerceIn(1, h - top)
+            val cropped = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(cropped).drawBitmap(bmp, -left.toFloat(), -top.toFloat(), null)
+            Log.i(TAG, "Fjärr: bildruta ${w}x$h → ${cw}x$ch")
+            bmp.recycle()
+            bmp = cropped
+            spotPx = spotPx?.let { (x, y) -> (x - left) to (y - top) }
+        }
+        // Lampan: fönstret runt den fylls i, och skrivs tillbaka bara om en lampa hittades
+        val p = spotPx
+        if (p != null) {
+            val w = bmp.width
+            val h = bmp.height
+            val x0 = (p.first - searchR).toInt().coerceIn(0, w - 1)
+            val y0 = (p.second - searchR).toInt().coerceIn(0, h - 1)
+            val x1 = (p.first + searchR).toInt().coerceIn(0, w - 1)
+            val y1 = (p.second + searchR).toInt().coerceIn(0, h - 1)
+            val ww = x1 - x0 + 1
+            val wh = y1 - y0 + 1
+            if (ww >= 8 && wh >= 8 && p.first in 0f..w.toFloat() && p.second in 0f..h.toFloat()) {
+                val px = IntArray(ww * wh)
+                bmp.getPixels(px, 0, ww, x0, y0, ww, wh)
+                val n = IrInpaint.remove(px, ww, wh, p.first - x0, p.second - y0, searchR)
+                if (n > 0) {
+                    if (!bmp.isMutable) {
+                        val copy = bmp.copy(Bitmap.Config.ARGB_8888, true)
+                        bmp.recycle()
+                        bmp = copy
+                    }
+                    bmp.setPixels(px, 0, ww, x0, y0, ww, wh)
+                }
+                Log.i(TAG, "Fjärr: IR-ljuset ${if (n > 0) "borttaget ($n bildpunkter)" else "syntes inte i bilden"}")
+            }
+        } else if (spot != null) {
+            Log.i(TAG, "Fjärr: lampan lyste inte när bilden togs")
+        }
+        return bmp
+    }
+
+    /**
+     * Fjärrutlösaren med frontkameran: bakkameran fotar (sökare och ImageCapture) och frontkameran
+     * lyssnar efter fjärrkontrollen, båda samtidigt (som läget Dubbel). Ger false om det inte går.
+     */
+    private fun bindRemoteFront(
+        cp: ProcessCameraProvider,
+        owner: LifecycleOwner,
+        view: PreviewView,
+        s: AppSettings,
+        hasFront: Boolean,
+        hasBack: Boolean
+    ): Boolean {
+        val feature = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_CONCURRENT)
+        val pair = if (feature) findDualPair(cp) else null
+        if (pair == null) {
+            Log.i(TAG, "Fjärr: frontkameran kan inte vara igång samtidigt (samtidig kamera ${if (feature) "ja" else "nej"})")
+            return false
+        }
+        val (backInfo, frontInfo) = pair
+        camera?.let { old -> runCatching { Camera2CameraControl.from(old.cameraControl).clearCaptureRequestOptions() } }
+        zoomLiveData?.removeObserver(zoomObserver)
+        zoomLiveData = null
+        fun ratio() = ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+        val preview = Preview.Builder().setResolutionSelector(ratio().build()).build().also { it.setSurfaceProvider(view.surfaceProvider) }
+        val ic = ImageCapture.Builder()
+            .setCaptureMode(if (s.maxQuality) ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY else ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+            .setJpegQuality(s.jpegQuality)
+            .setResolutionSelector(ratio().setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY).build())
+            .setTargetRotation(targetRotation)
+            .setFlashMode(flashModeFor(s.flash, false))
+            .build()
+        if (s.aspect == AspectOption.RATIO_1_1) ic.setCropAspectRatio(Rational(1, 1))
+        val ra = ImageAnalysis.Builder()
+            .setResolutionSelector(
+                ratio().setResolutionStrategy(
+                    ResolutionStrategy(Size(1280, 960), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)
+                ).build()
+            )
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+            .setTargetRotation(Surface.ROTATION_0)
+            .build()
+        val cc = try {
+            cp.unbindAll()
+            cp.bindToLifecycle(
+                listOf(
+                    ConcurrentCamera.SingleCameraConfig(
+                        backInfo.cameraSelector,
+                        UseCaseGroup.Builder().addUseCase(preview).addUseCase(ic).build(),
+                        owner
+                    ),
+                    ConcurrentCamera.SingleCameraConfig(
+                        frontInfo.cameraSelector,
+                        UseCaseGroup.Builder().addUseCase(ra).build(),
+                        owner
+                    )
+                )
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Fjärr: frontkameran och bakkameran kunde inte bindas samtidigt", e)
+            runCatching { cp.unbindAll() }
+            return false
+        }
+        val cam = cc.cameras.firstOrNull() ?: return false
+        camera = cam
+        imageCapture = ic
+        videoCapture = null
+        rawFormat = null
+        nightAnalysis = null
+        assistAnalysis = null
+        lensBadges = emptyMap()
+        lastActiveLens = null
+        motion.stop()
+        remoteAnalysis = ra
+        remoteFeed.sensorDegrees = frontInfo.sensorRotationDegrees
+        remoteFeed.restart()
+        remoteFeed.enabled = true
+        ra.setAnalyzer(analysisExecutor, remoteFeed.analyzer)
+        zoomLiveData = cam.cameraInfo.zoomState.also { it.observe(owner, zoomObserver) }
+        val exposure = cam.cameraInfo.exposureState
+        _state.update {
+            it.copy(
+                isReady = true,
+                lensFront = false,
+                hasFrontCamera = hasFront,
+                hasBackCamera = hasBack,
+                hasFlashUnit = cam.cameraInfo.hasFlashUnit(),
+                torchOn = false,
+                activeLens = null,
+                extensionActive = false,
+                exposureSupported = exposure.isExposureCompensationSupported,
+                exposureIndex = exposure.exposureCompensationIndex,
+                exposureMin = exposure.exposureCompensationRange.lower,
+                exposureMax = exposure.exposureCompensationRange.upper,
+                exposureStep = exposure.exposureCompensationStep.toFloat(),
+                stackAvailable = false,
+                videoFilterOn = false,
+                assistActive = false,
+                burstAvailable = false,
+                timelapseReady = false,
+                slowEngine = SlowEngine.NONE,
+                remoteListening = true,
+                remoteFrontWatch = true,
+                remotePhotoPixels = photoPixels(s)
+            )
+        }
+        val res = ic.resolutionInfo?.resolution
+        Log.i(
+            TAG,
+            "Fjärr: frontkameran ${idOf(frontInfo)} ser fjärrkontrollen (analys ${ra.resolutionInfo?.resolution}), " +
+                "bakkameran ${idOf(backInfo)} fotar ${res ?: "?"}"
+        )
+        if (res != null) {
+            val size = "${maxOf(res.width, res.height)}x${minOf(res.width, res.height)}"
+            if (s.remoteFrontSize != size) viewModelScope.launch { settingsRepo.update { it.copy(remoteFrontSize = size) } }
+        }
+        return true
+    }
 
     // ---------------------------------------------------------------------------------------------
     // Panorama
@@ -2281,12 +2689,16 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun cycleTimer() {
+        // Fjärr kommer efter 10 s i fotolägena (Foto, Porträtt, Natt, Pro)
+        val remoteOk = _state.value.mode.hasRemote
         val next = when (settings.value.timer) {
             TimerOption.OFF -> TimerOption.S3
             TimerOption.S3 -> TimerOption.S5
             TimerOption.S5 -> TimerOption.S10
-            TimerOption.S10 -> TimerOption.OFF
+            TimerOption.S10 -> if (remoteOk) TimerOption.REMOTE else TimerOption.OFF
+            TimerOption.REMOTE -> TimerOption.OFF
         }
+        Log.i(TAG, "Självutlösare: $next")
         setTimer(next)
     }
 
@@ -2349,6 +2761,15 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(countdown = 0) }
             return
         }
+        // Fjärr: avtryckaren gör samma sak som fjärrkontrollen (två blink och bilden), eller avbryter
+        if (remoteJob?.isActive == true) {
+            cancelRemote()
+            return
+        }
+        if (remoteWanted(st.mode, settings.value) && !st.isCapturing) {
+            startRemoteSequence(null, null, byShutter = true)
+            return
+        }
         if (st.mode.isVideo) {
             if (st.isRecording) stopRecording() else runWithTimer { startRecording() }
             return
@@ -2397,7 +2818,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun takePhoto() {
+    private fun takePhoto(remote: RemoteShot? = null) {
         val ic = imageCapture ?: return
         val s = settings.value
         val st = _state.value
@@ -2430,7 +2851,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             var jpegUri: Uri? = null
             var dngUri: Uri? = null
 
-            if (s.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+            playShutter(s, remote)
             _state.update { it.copy(shutterBlink = System.currentTimeMillis()) }
 
             val callback = object : ImageCapture.OnImageSavedCallback {
@@ -2457,7 +2878,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                         // Beskärning (3:2, 16:9, helskärm), live-filter och filformat i ett steg
                         val format = if (raw != null) PhotoFormat.JPEG else s.photoFormat
                         val final = runCatching {
-                            finishPhoto(uri, if (raw != null) AspectOption.RATIO_4_3 else s.aspect, st.filter, format, s.jpegQuality, watermark = s)
+                            finishPhoto(uri, if (raw != null) AspectOption.RATIO_4_3 else s.aspect, st.filter, format, s.jpegQuality, watermark = s, remote = remote)
                         }.getOrDefault(uri)
                         _state.update { it.copy(isCapturing = false) }
                         onMediaSaved(final, isVideo = false)
@@ -2587,7 +3008,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
      * Nattfoto, ljusspår eller silkesvatten: analysen slås på, bildrutorna läggs ihop medan de kommer
      * (NightStack.kt) och resultatet sparas i valt bildformat och filformat.
      */
-    private fun takeStackShot() {
+    private fun takeStackShot(remote: RemoteShot? = null) {
         if (nightAnalysis == null) return
         val st = _state.value
         val s = settings.value
@@ -2597,7 +3018,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val seconds = st.exposureSeconds
         viewModelScope.launch {
             _state.update { it.copy(isCapturing = true, stackProgress = 0f, stackMerging = false, stackFrames = frames) }
-            if (s.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+            playShutter(s, remote)
             val session = StackSession(style, frames, seconds * 1_000_000_000L, stackPool, stackParts) { p ->
                 _state.update { it.copy(stackProgress = p) }
             }
@@ -2614,7 +3035,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 Log.i(TAG, "Natt: $style klar med ${result?.frames ?: 0} bilder (${session.seen} bildrutor kom)")
                 if (result != null) {
                     _state.update { it.copy(stackProgress = null, stackMerging = true) }
-                    saved = withContext(Dispatchers.Default) { saveStack(result, style, st, s) }
+                    saved = withContext(Dispatchers.Default) { saveStack(result, style, st, s, remote) }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -2645,14 +3066,14 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Gör bild av de ihoplagda bildrutorna: beskärning, rotation, live-filter, EXIF och filformat. */
-    private suspend fun saveStack(r: StackSession.Result, style: StackStyle, st: CameraUiState, s: AppSettings): Uri? {
+    private suspend fun saveStack(r: StackSession.Result, style: StackStyle, st: CameraUiState, s: AppSettings, remote: RemoteShot? = null): Uri? {
         val description = when (style) {
             StackStyle.NIGHT -> "SNC Camera Night: ${r.frames} frames"
             StackStyle.TRAILS -> "SNC Camera Light trails: ${st.exposureSeconds} s, ${r.frames} frames"
             StackStyle.SILK -> "SNC Camera Silky water: ${st.exposureSeconds} s, ${r.frames} frames"
         }
         val exposureNs = if (style == StackStyle.NIGHT) lastExposureNs else st.exposureSeconds * 1_000_000_000L
-        return saveProcessed(r.frame, r.rotationDegrees, null, baseExif(description, exposureNs, lastIso), st, s)
+        return saveProcessed(r.frame, r.rotationDegrees, null, baseExif(description, exposureNs, lastIso), st, s, remote)
     }
 
     /**
@@ -2665,12 +3086,17 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         gain: ByteArray?,
         exif: Map<String, String>,
         st: CameraUiState,
-        s: AppSettings
+        s: AppSettings,
+        remote: RemoteShot? = null
     ): Uri? {
         val ratio = cropRatioFor(s.aspect)
         val mirror = st.lensFront && s.mirrorFront
         var bmp = StackRender.toBitmap(frame, ratio, rotation, mirror, stackPool, stackParts)
         var gainBmp: Bitmap? = null
+        // Fjärrutlösaren: lampan bort och bildrutan. En beskuren bild får ingen gain map (Ultra HDR).
+        val framed = remote?.frame?.let { it.scale < 0.999f } == true
+        if (remote != null) bmp = applyRemote(bmp, remote)
+        val gainUse = if (framed) null else gain
         try {
             if (st.filter.isActive) {
                 val filtered = bmp.withColorMatrix(st.filter.matrix())
@@ -2684,10 +3110,10 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 bmp = stamped
             }
             val format = if (s.photoFormat.isRaw) PhotoFormat.JPEG else s.photoFormat
-            if (gain != null && format == PhotoFormat.JPEG && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            if (gainUse != null && format == PhotoFormat.JPEG && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 runCatching {
                     val crop = centerCropRect(frame.width, frame.height, ratio)
-                    val g = StackRender.gainBitmap(gain, frame.width, crop, rotation, mirror)
+                    val g = StackRender.gainBitmap(gainUse, frame.width, crop, rotation, mirror)
                     gainBmp = g
                     UltraHdr.attach(bmp, g, HdrMerge.MAX_BOOST)
                     Log.i(TAG, "HDR: gain map ${g.width}x${g.height} på bild ${bmp.width}x${bmp.height}")
@@ -2733,7 +3159,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
      * en exponering i taget och en bildruta sparas för varje; sedan läggs de ihop (HdrStack.kt) och
      * sparas, med gain map för Ultra HDR om det är påslaget och bilden sparas som JPEG.
      */
-    private fun takeHdrShot() {
+    private fun takeHdrShot(remote: RemoteShot? = null) {
         if (nightAnalysis == null) return
         val cam = camera ?: return
         val st = _state.value
@@ -2749,7 +3175,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             _state.update { it.copy(isCapturing = true, stackProgress = 0f, stackMerging = false, stackFrames = indices.size) }
-            if (s.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+            playShutter(s, remote)
             val session = BracketSession(indices.size)
             var saved: Uri? = null
             try {
@@ -2789,7 +3215,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                         Log.i(TAG, "HDR: ljusskillnader ${res.ratios.joinToString { String.format(Locale.US, "%.3f", it) }}")
                         val description = "SNC Camera HDR: ${frames.size} exposures ($evText EV)" +
                             if (res.gain != null) ", Ultra HDR" else ""
-                        saveProcessed(res.frame, session.rotationDegrees, res.gain, baseExif(description, refExposureNs, refIso), st, s)
+                        saveProcessed(res.frame, session.rotationDegrees, res.gain, baseExif(description, refExposureNs, refIso), st, s, remote)
                     }
                 }
             } catch (e: CancellationException) {

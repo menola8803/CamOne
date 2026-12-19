@@ -41,7 +41,11 @@ enum class PhotoFormat(val label: String, val extension: String, val mime: Strin
 
 enum class FlashOption { OFF, AUTO, ON }
 
-enum class TimerOption(val seconds: Int) { OFF(0), S3(3), S5(5), S10(10) }
+/** Självutlösaren: av, 3/5/10 s, eller fjärrutlösare (en tv-fjärrkontroll som syns i kameran). */
+enum class TimerOption(val seconds: Int) { OFF(0), S3(3), S5(5), S10(10), REMOTE(0) }
+
+/** Fjärrutlösaren: vilken kamera som ser fjärrkontrollens lampa. */
+enum class RemoteWatch { SAME, FRONT }
 
 enum class VideoQualityOption(val label: String) { HD("720p"), FHD("1080p"), UHD("4K") }
 
@@ -85,6 +89,13 @@ data class AppSettings(
     val watermarkDetails: Boolean = true,
     /** Spara platsen (GPS) i foton och filmer. Av från början – kräver platsbehörighet. */
     val saveLocation: Boolean = false,
+    /** Fjärrutlösaren: kameran som ser fjärrkontrollen, gammalt kameraljud, IR-ljus bort, bildruta. */
+    val remoteWatch: RemoteWatch = RemoteWatch.SAME,
+    val remoteSound: Boolean = true,
+    val remoteIrRemoval: Boolean = true,
+    val remoteFrame: Boolean = true,
+    /** Bakkamerans bildstorlek senast frontkameran såg fjärrkontrollen (för sidan Kameror), t.ex. "4096x3072". */
+    val remoteFrontSize: String = "",
     val keepLastMode: Boolean = true,
     val lastMode: String = "PHOTO",
     val lastLensFront: Boolean = false,
@@ -130,6 +141,11 @@ class SettingsRepository(private val context: Context) {
         val watermarkText = stringPreferencesKey("watermark_text")
         val watermarkDetails = booleanPreferencesKey("watermark_details")
         val saveLocation = booleanPreferencesKey("save_location")
+        val remoteWatch = stringPreferencesKey("remote_watch")
+        val remoteSound = booleanPreferencesKey("remote_sound")
+        val remoteIrRemoval = booleanPreferencesKey("remote_ir_removal")
+        val remoteFrame = booleanPreferencesKey("remote_frame")
+        val remoteFrontSize = stringPreferencesKey("remote_front_size")
         val keepLastMode = booleanPreferencesKey("keep_last_mode")
         val lastMode = stringPreferencesKey("last_mode")
         val lastLensFront = booleanPreferencesKey("last_lens_front")
@@ -181,6 +197,11 @@ class SettingsRepository(private val context: Context) {
             watermarkText = (p[K.watermarkText] ?: d.watermarkText).take(40),
             watermarkDetails = p[K.watermarkDetails] ?: d.watermarkDetails,
             saveLocation = p[K.saveLocation] ?: d.saveLocation,
+            remoteWatch = p.enumOr(K.remoteWatch, d.remoteWatch),
+            remoteSound = p[K.remoteSound] ?: d.remoteSound,
+            remoteIrRemoval = p[K.remoteIrRemoval] ?: d.remoteIrRemoval,
+            remoteFrame = p[K.remoteFrame] ?: d.remoteFrame,
+            remoteFrontSize = p[K.remoteFrontSize] ?: d.remoteFrontSize,
             keepLastMode = p[K.keepLastMode] ?: d.keepLastMode,
             lastMode = p[K.lastMode] ?: d.lastMode,
             lastLensFront = p[K.lastLensFront] ?: d.lastLensFront,
@@ -217,6 +238,11 @@ class SettingsRepository(private val context: Context) {
         p[K.watermarkText] = s.watermarkText.take(40)
         p[K.watermarkDetails] = s.watermarkDetails
         p[K.saveLocation] = s.saveLocation
+        p[K.remoteWatch] = s.remoteWatch.name
+        p[K.remoteSound] = s.remoteSound
+        p[K.remoteIrRemoval] = s.remoteIrRemoval
+        p[K.remoteFrame] = s.remoteFrame
+        p[K.remoteFrontSize] = s.remoteFrontSize
         p[K.keepLastMode] = s.keepLastMode
         p[K.lastMode] = s.lastMode
         p[K.lastLensFront] = s.lastLensFront

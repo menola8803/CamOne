@@ -2,6 +2,14 @@
 
 Varje version beskrivs här och under **Releases** på GitHub. Punktlistan för versionen visas också i appen under **Inställningar → Uppdateringar** när en ny version finns.
 
+## Version 1.17.0 – 2026-12-19
+
+- Fjärrutlösare: tryck på självutlösarknappen tills den visar en fjärrkontroll (Av → 3 s → 5 s → 10 s → Fjärr) i Foto, Porträtt, Natt eller Pro. Rikta en vanlig tv-fjärrkontroll mot kameran och tryck på valfri knapp: kameran ser lampan var som helst i bilden, blinkar två gånger (blixtlampan, eller skärmen med frontkameran) och tar bilden. Avtryckaren gör samma sak.
+- Ljud som en gammal kamera: tick, tick och ett mekaniskt slutarljud. Tryck på skärmen eller avtryckaren för att avbryta.
+- Bildruta: en ruta med guldhörn i sökaren bestämmer vad som kommer med i bilden – nyp för storleken, dra för att flytta. Det utanför skärs bort, och vid rutan står hur stor bilden blir. Kameran zoomar inte, så den ser fjärrkontrollen i hela bilden.
+- Syns fjärrkontrollens lampa i bilden suddas den bort direkt.
+- Nytt avsnitt Fjärrutlösare i Inställningar: vilken kamera som ser fjärrkontrollen (samma som fotar, eller frontkameran medan bakkameran fotar), ljudet, borttagningen av IR-ljus och bildrutan. Sidan Kameror visar bakkamerans bildstorlek när frontkameran ser. Manualen har ett nytt avsnitt.
+
 ## Version 1.16.3 – 2026-11-20
 
 - Dokumentskannern: Färg ligger först och är valt från början för varje sida. Svartvit (vitt papper, tydlig text) och Original finns kvar bredvid.

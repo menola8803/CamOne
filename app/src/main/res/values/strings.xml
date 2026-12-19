@@ -502,4 +502,32 @@
     <string name="msg_pano_no_gyro">Panorama needs the phone\'s gyroscope</string>
     <string name="msg_pano_fast">You swept too fast – the panorama was saved up to that point</string>
     <string name="msg_pano_failed">The panorama couldn\'t be saved</string>
+    <!-- Fjärrutlösare -->
+    <string name="remote_on">Remote shutter on</string>
+    <string name="remote_hint">Point the remote at the camera and press any button</string>
+    <string name="remote_hint_front">Point the remote at the screen side and press any button</string>
+    <string name="remote_detected">Remote detected</string>
+    <string name="remote_by_shutter">Taking the photo</string>
+    <string name="remote_blink">Blink %1$d of 2 – tap to cancel</string>
+    <string name="remote_frame_label">%1$d %% · %2$s MP</string>
+    <string name="remote_frame_label_short">%1$d %%</string>
+    <string name="cd_remote_frame">Photo frame</string>
+    <string name="msg_remote_failed">The remote shutter could not start with this setting – the shutter button still works</string>
+    <string name="msg_remote_front_failed">The front camera can\'t run at the same time – the camera taking the photo watches for the remote</string>
+    <string name="section_remote">Remote shutter</string>
+    <string name="setting_remote_intro">Choose Remote in the timer button (after 10 s) in Photo, Portrait, Night or Pro. Point a TV remote at the camera and press any button: the camera blinks twice and takes the photo. The shutter button does the same.</string>
+    <string name="setting_remote_watch">Camera that sees the remote</string>
+    <string name="remote_watch_same">Same as the photo</string>
+    <string name="remote_watch_front">Front camera</string>
+    <string name="remote_watch_same_desc">The camera taking the photo watches for the remote. Back camera: the flash blinks. Front camera: the screen blinks.</string>
+    <string name="remote_watch_front_desc">The front camera watches for the remote while the back camera takes the photo (Photo mode). Point the remote at the screen side. Both cameras run at once, so the photos can be smaller.</string>
+    <string name="setting_remote_sound">Old camera sound</string>
+    <string name="setting_remote_sound_desc">Tick, tick and a mechanical shutter sound</string>
+    <string name="setting_remote_ir">Remove IR light from the photo</string>
+    <string name="setting_remote_ir_desc">If the remote\'s lamp shows in the photo, it is blurred away</string>
+    <string name="setting_remote_frame">Photo frame</string>
+    <string name="setting_remote_frame_desc">A frame in the viewfinder decides what\'s in the photo: pinch to resize, drag to move</string>
+    <string name="cams_remote_front">Remote shutter, front camera watching</string>
+    <string name="cams_remote_front_value">back camera photo %1$s</string>
+    <string name="cams_remote_front_untested">not used yet</string>
 </resources>

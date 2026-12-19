@@ -239,6 +239,13 @@ private fun Summary(r: CameraReport) {
                 else stringResource(R.string.cams_no),
                 if (size != null) Level.USED else Level.NO
             )
+            // Fjärrutlösaren med frontkameran: bakkamerans bildstorlek när båda kamerorna är igång
+            StatusRow(
+                stringResource(R.string.cams_remote_front),
+                if (r.remoteFrontSize.isNotEmpty()) stringResource(R.string.cams_remote_front_value, r.remoteFrontSize.replace("x", " × "))
+                else stringResource(R.string.cams_remote_front_untested),
+                if (r.remoteFrontSize.isNotEmpty()) Level.USED else Level.POSSIBLE
+            )
         }
         val onLabel = stringResource(R.string.cams_location_on)
         val offLabel = stringResource(R.string.cams_location_off)

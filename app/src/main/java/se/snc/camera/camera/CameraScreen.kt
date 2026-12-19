@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.HdrOff
 import androidx.compose.material.icons.rounded.HdrOn
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TimerOff
 import androidx.compose.material3.CircularProgressIndicator
@@ -381,6 +382,9 @@ private fun CameraContent(
 
     val currentState by rememberUpdatedState(state)
     val focusActive by rememberUpdatedState(focusPos != null)
+    // Fjärrutlösaren: bildrutan visas (och tar nyp och dra) när självutlösaren står på Fjärr
+    val remoteMode = settings.timer == TimerOption.REMOTE && state.mode.hasRemote
+    val frameShown by rememberUpdatedState(remoteMode && settings.remoteFrame)
     var vfHeightPx by remember { mutableIntStateOf(0) }
     val dualLayout = rememberDualLayout()
     val density = LocalDensity.current
@@ -461,6 +465,7 @@ private fun CameraContent(
                             var dy = 0f
                             var evAcc = 0f
                             var evDragging = false
+                            var frameDrag = false
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val pressed = event.changes.filter { it.pressed }
@@ -468,14 +473,23 @@ private fun CameraContent(
                                 if (pressed.size >= 2) {
                                     pinch = true
                                     val zoom = event.calculateZoom()
-                                    if (zoom != 1f) viewModel.zoomBy(zoom)
+                                    if (zoom != 1f) {
+                                        if (frameShown) viewModel.scaleRemoteFrame(zoom) else viewModel.zoomBy(zoom)
+                                    }
                                     event.changes.forEach { it.consume() }
                                 } else if (!pinch) {
                                     val d = pressed[0].positionChange()
                                     dx += d.x
                                     dy += d.y
                                     val st = currentState
-                                    if (focusActive && st.exposureSupported && st.mode != CameraMode.PRO &&
+                                    if (frameShown && (frameDrag || abs(dx) > slop || abs(dy) > slop)) {
+                                        // Bildrutan flyttas med ett finger
+                                        frameDrag = true
+                                        if (size.width > 0 && size.height > 0) {
+                                            viewModel.moveRemoteFrame(d.x / size.width, d.y / size.height)
+                                        }
+                                        pressed[0].consume()
+                                    } else if (focusActive && st.exposureSupported && st.mode != CameraMode.PRO &&
                                         (evDragging || (abs(dy) > slop && abs(dy) > abs(dx)))
                                     ) {
                                         evDragging = true
@@ -493,9 +507,12 @@ private fun CameraContent(
                                     }
                                 }
                             }
-                            if (!pinch && !evDragging) {
+                            if (!pinch && !evDragging && !frameDrag) {
                                 val st = currentState
-                                if (abs(dx) > swipeThreshold && abs(dx) > abs(dy) * 1.2f) {
+                                if (st.remoteBlink > 0 && abs(dx) < slop && abs(dy) < slop) {
+                                    // Ett tryck under blinkandet avbryter fjärrbilden
+                                    viewModel.cancelRemote()
+                                } else if (abs(dx) > swipeThreshold && abs(dx) > abs(dy) * 1.2f) {
                                     if (!st.isRecording && st.countdown == 0) {
                                         val i = modes.indexOf(st.mode) + if (dx < 0) 1 else -1
                                         if (i in modes.indices) viewModel.setMode(modes[i])
@@ -549,6 +566,15 @@ private fun CameraContent(
             )
 
             CountdownOverlay(state.countdown, iconRotation)
+
+            // Fjärrutlösaren: bildrutan, uppmaningen och blinken
+            if (remoteMode && !dual) {
+                RemoteOverlay(
+                    state = state,
+                    frameShown = settings.remoteFrame,
+                    topPadding = overlayTop
+                )
+            }
 
             // Läget Dubbel: en kort stund visas hur man byter plats
             var dualHint by remember { mutableStateOf(false) }
@@ -1056,15 +1082,24 @@ private fun TopBar(
             }
 
             // Ingen självutlösare i Skanna och Panorama
-            if (mode != CameraMode.SCAN && mode != CameraMode.PANORAMA) GlassIconButton(
-                size = iconSize,
-                icon = if (timer == TimerOption.OFF) Icons.Rounded.TimerOff else Icons.Rounded.Timer,
-                contentDescription = stringResource(R.string.cd_timer),
-                onClick = onTimer,
-                rotation = rotation,
-                tint = if (timer == TimerOption.OFF) Usb.Text else CameraYellow,
-                badge = if (timer == TimerOption.OFF) null else "${timer.seconds}s"
-            )
+            // Fjärr (fjärrutlösaren) är steget efter 10 s i fotolägena
+            if (mode != CameraMode.SCAN && mode != CameraMode.PANORAMA) {
+                val remote = timer == TimerOption.REMOTE && mode.hasRemote
+                val off = timer == TimerOption.OFF || (timer == TimerOption.REMOTE && !mode.hasRemote)
+                GlassIconButton(
+                    size = iconSize,
+                    icon = when {
+                        remote -> Icons.Rounded.SettingsRemote
+                        off -> Icons.Rounded.TimerOff
+                        else -> Icons.Rounded.Timer
+                    },
+                    contentDescription = stringResource(R.string.cd_timer),
+                    onClick = onTimer,
+                    rotation = rotation,
+                    tint = if (off) Usb.Text else CameraYellow,
+                    badge = if (off || remote) null else "${timer.seconds}s"
+                )
+            }
 
             if (mode.isVideo) {
                 // Slow motion har sin egen upplösning och bildfrekvens; tidsförlopp tas i 30 fps

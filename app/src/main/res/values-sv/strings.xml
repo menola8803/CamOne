@@ -499,4 +499,32 @@
     <string name="msg_pano_no_gyro">Panorama behöver telefonens gyroskop</string>
     <string name="msg_pano_fast">Du svepte för fort – panoramat sparades fram till dit</string>
     <string name="msg_pano_failed">Panoramat kunde inte sparas</string>
+    <!-- Fjärrutlösare -->
+    <string name="remote_on">Fjärrutlösare på</string>
+    <string name="remote_hint">Rikta fjärrkontrollen mot kameran och tryck på valfri knapp</string>
+    <string name="remote_hint_front">Rikta fjärrkontrollen mot skärmsidan och tryck på valfri knapp</string>
+    <string name="remote_detected">Fjärrkontroll upptäckt</string>
+    <string name="remote_by_shutter">Bilden tas</string>
+    <string name="remote_blink">Blink %1$d av 2 – tryck för att avbryta</string>
+    <string name="remote_frame_label">%1$d %% · %2$s MP</string>
+    <string name="remote_frame_label_short">%1$d %%</string>
+    <string name="cd_remote_frame">Bildruta</string>
+    <string name="msg_remote_failed">Fjärrutlösaren kunde inte starta med den här inställningen – avtryckaren fungerar ändå</string>
+    <string name="msg_remote_front_failed">Frontkameran kan inte vara igång samtidigt – kameran som fotar ser fjärrkontrollen i stället</string>
+    <string name="section_remote">Fjärrutlösare</string>
+    <string name="setting_remote_intro">Välj Fjärr i självutlösarknappen (efter 10 s) i Foto, Porträtt, Natt eller Pro. Rikta en tv-fjärrkontroll mot kameran och tryck på valfri knapp: kameran blinkar två gånger och tar bilden. Avtryckaren gör samma sak.</string>
+    <string name="setting_remote_watch">Kamera som ser fjärrkontrollen</string>
+    <string name="remote_watch_same">Samma som fotar</string>
+    <string name="remote_watch_front">Frontkameran</string>
+    <string name="remote_watch_same_desc">Kameran som tar bilden ser fjärrkontrollen. Bakkameran: blixtlampan blinkar. Frontkameran: skärmen blinkar.</string>
+    <string name="remote_watch_front_desc">Frontkameran ser fjärrkontrollen medan bakkameran tar bilden (Foto). Rikta fjärrkontrollen mot skärmsidan. Båda kamerorna är igång samtidigt, så bilderna kan bli mindre.</string>
+    <string name="setting_remote_sound">Ljud som en gammal kamera</string>
+    <string name="setting_remote_sound_desc">Tick, tick och ett mekaniskt slutarljud</string>
+    <string name="setting_remote_ir">Ta bort IR-ljus i bilden</string>
+    <string name="setting_remote_ir_desc">Syns fjärrkontrollens lampa i bilden suddas den bort</string>
+    <string name="setting_remote_frame">Bildruta</string>
+    <string name="setting_remote_frame_desc">En ruta i sökaren bestämmer vad som kommer med i bilden: nyp för storleken, dra för att flytta</string>
+    <string name="cams_remote_front">Fjärrutlösare, frontkameran ser</string>
+    <string name="cams_remote_front_value">bakkamerans bild %1$s</string>
+    <string name="cams_remote_front_untested">inte använd än</string>
 </resources>

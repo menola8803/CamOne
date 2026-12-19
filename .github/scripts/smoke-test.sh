@@ -152,7 +152,57 @@ shot 06-nedrakning
 sleep 6
 after=$(count '\.jpg')
 check "Självutlösare 3 s tar bild ($before → $after)" [ "$after" -gt "$before" ]
+
+step "Fjärrutlösare (Fjärr i självutlösarknappen) och bildruta"
+# 3 s → 5 s → 10 s → Fjärr (i Foto). Emulatorn kan inte visa infrarött ljus: avtryckaren gör samma
+# sak som fjärrkontrollen (två blink, sedan bilden), och själva lampsökaren provas lokalt.
 tap --desc "Timer"; tap --desc "Timer"; tap --desc "Timer"
+sleep 5
+shot 06b-fjarr
+check "Fjärr visar uppmaningen i sökaren" $UI exists --contains "Point the remote at the camera" --timeout 10
+check "Bildrutan visar hur stor bilden blir" $UI exists --contains "% ·" --timeout 5
+adb logcat -d -s SncCamera:V 2>/dev/null | grep -E "Självutlösare:|Fjärr: (lyssnar|första bildrutan)" | tail -3 | while IFS= read -r l; do
+  echo "::notice title=Fjärr-logg::$(echo "$l" | cut -c1-300)"
+done
+check "Fjärrutlösaren lyssnar (analysbild bunden)" sh -c "adb logcat -d -s SncCamera:V 2>/dev/null | grep -q 'Fjärr: lyssnar'"
+check "Fjärrutlösaren får bildrutor" sh -c "adb logcat -d -s SncCamera:V 2>/dev/null | grep -q 'Fjärr: första bildrutan'"
+# Flytta bildrutan åt höger med ett finger
+read -r SW SH < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
+FX=$((SW / 2)); FY=$((SH * 40 / 100))
+adb shell "input motionevent DOWN $FX $FY; for f in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(( $FX + 25 * f )) $FY; done; input motionevent UP $((FX + 200)) $FY" >> "$OUT/ui.log" 2>&1
+sleep 1
+shot 06c-fjarr-ruta-flyttad
+before=$(count '\.jpg')
+tap --desc "Shutter"
+after=$before
+for w in $(seq 1 20); do sleep 1; after=$(count '\.jpg'); [ "$after" -gt "$before" ] && break; done
+# Bilden beskärs efteråt (samma fil skrivs om): vänta på loggraden
+for w in $(seq 1 12); do adb logcat -d -s SncCamera:V 2>/dev/null | grep -q "Fjärr: bildruta [0-9]" && break; sleep 1; done
+sleep 2
+adb logcat -d -s SncCamera:V 2>/dev/null | grep -E "Fjärr: (avtryckaren|bilden tas|bildruta|ljudet)" | tail -4 | while IFS= read -r l; do
+  echo "::notice title=Fjärr-bild::$(echo "$l" | cut -c1-300)"
+done
+check "Avtryckaren blinkar två gånger och tar bilden ($before → $after)" [ "$after" -gt "$before" ]
+check "Blinkandet med tick startade" sh -c "adb logcat -d -s SncCamera:V 2>/dev/null | grep -q 'Fjärr: avtryckaren – blinkar två gånger'"
+FRAMELINE=$(adb logcat -d -s SncCamera:V 2>/dev/null | grep -E "Fjärr: bilden tas, bildruta" | tail -1)
+check "Bildrutan flyttades åt höger (${FRAMELINE##*bildruta })" env FL="$FRAMELINE" python3 -c "
+import os, re, sys
+m = re.search(r'bildruta (\d+) % vid ([0-9.]+), ([0-9.]+)', os.environ['FL'])
+sys.exit(0 if m and int(m.group(1)) == 75 and float(m.group(2)) > 0.55 else 1)"
+CROP=$(adb logcat -d -s SncCamera:V 2>/dev/null | grep -oE "Fjärr: bildruta [0-9]+x[0-9]+ → [0-9]+x[0-9]+" | tail -1)
+RF=$(adb shell "ls -t '$DIR' | grep '\.jpg$' | head -1" | tr -d '\r')
+if [ -n "$RF" ]; then
+  adb pull "$DIR/$RF" "$OUT/fjarr.jpg" >> "$OUT/ui.log" 2>&1
+  RDIM=$(python3 -c "from PIL import Image; im=Image.open('$OUT/fjarr.jpg'); print(f'{im.size[0]}x{im.size[1]}')" 2>> "$OUT/ui.log")
+  log "  Fjärrbild: $RF ${RDIM:-?} (${CROP:-ingen beskärning i loggen})"
+  check "Fjärrbilden är beskuren till bildrutan (${RDIM:-?}, ${CROP##*→ })" [ -n "$RDIM" -a "$RDIM" = "${CROP##*→ }" ]
+fi
+check "Ljuden kunde spelas" sh -c "! adb logcat -d -s SncCamera:V 2>/dev/null | grep -q 'Fjärr: ljudet kunde inte'"
+check "Appen lever efter fjärrbilden" alive
+# Fjärr → Av
+tap --desc "Timer"
+sleep 4
+check "Uppmaningen försvinner när självutlösaren står på Av" sh -c "! $UI exists --contains 'Point the remote at the camera' --timeout 2"
 
 step "Bildvisare och redigerare"
 tap --desc "Open last photo"
@@ -923,6 +973,9 @@ check "Inställningar öppnas" $UI exists --text "Settings"
 W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1); H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2)
 adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 400; sleep 1
 shot 21b-installningar-mitten
+check "Inställningar har Fjärrutlösare (kamera som ser fjärrkontrollen)" $UI exists --text "Camera that sees the remote" --scroll --timeout 25
+check "Fjärrutlösare: ljud som en gammal kamera och bildruta" sh -c "$UI exists --text 'Old camera sound' --scroll --timeout 10 && $UI exists --text 'Photo frame' --scroll --timeout 10"
+shot 21b2-installningar-fjarr
 tap --text "Rule of thirds" --scroll
 sleep 1
 shot 21c-val-rutnat
@@ -1103,6 +1156,7 @@ shot 33-kameror
 check "Kamerasidan visar kameran för video" $UI exists --contains "Back camera for video" --scroll --timeout 15
 check "Kamerasidan visar kameraparet i Dubbel" $UI exists --contains "Dual mode, cameras" --scroll --timeout 15
 check "Kamerasidan visar kodaren för dubbelvideo" $UI exists --text "Dual video encoder" --scroll --timeout 15
+check "Kamerasidan visar fjärrutlösaren med frontkameran" $UI exists --text "Remote shutter, front camera watching" --scroll --timeout 15
 check "Kamerasidan visar platstjänsterna" $UI exists --text "Location services" --scroll --timeout 15
 # Bakkamerans rubrik kommer direkt efter sammanfattningen – leta innan sidan rullas långt ned
 # (--scroll rullar bara nedåt)

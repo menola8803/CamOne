@@ -14,6 +14,7 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.extensions.ExtensionMode
 import androidx.camera.extensions.ExtensionsManager
 import androidx.camera.lifecycle.ProcessCameraProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -123,7 +124,9 @@ data class CameraReport(
     val dualEncoder: String? = null,
     val dualEncoderSize: Pair<Int, Int>? = null,
     /** Platstjänsterna (namn, påslagen) – till Spara plats. */
-    val locationProviders: List<Pair<String, Boolean>> = emptyList()
+    val locationProviders: List<Pair<String, Boolean>> = emptyList(),
+    /** Bakkamerans bildstorlek senast frontkameran såg fjärrkontrollen ("4096x3072"), tom = inte använd. */
+    val remoteFrontSize: String = ""
 ) {
     val appBackCamera: LensInfo? get() = lenses.firstOrNull { it.id == appBackCameraId }
     val videoBackCamera: LensInfo? get() = lenses.firstOrNull { it.id == videoBackCameraId }
@@ -231,7 +234,10 @@ object CameraProbe {
             slowOptions = runCatching { SlowMotionProbe.camera2Options(context) }.getOrDefault(emptyList()),
             dualEncoder = encoder,
             dualEncoderSize = encoderSize,
-            locationProviders = runCatching { LocationTracker.providers(context) }.getOrDefault(emptyList())
+            locationProviders = runCatching { LocationTracker.providers(context) }.getOrDefault(emptyList()),
+            remoteFrontSize = runCatching {
+                (context.applicationContext as se.snc.camera.SncCameraApp).settingsRepository.settings.first().remoteFrontSize
+            }.getOrDefault("")
         )
     }
 
@@ -498,6 +504,7 @@ object CameraProbe {
         appendLine("Fram + bak samtidigt: ${if (r.dualView) "ja" else "nej"} ${r.concurrent} · Dubbel använder ${r.dualPair?.let { "${it.first} + ${it.second}" } ?: "-"}")
         appendLine("Dubbelvideo-kodare: ${r.dualEncoder ?: "-"} · ${r.dualEncoderSize?.let { "${it.first}x${it.second} @ 30" } ?: "klarar inte 3:4 i 30 fps"}")
         appendLine("Platstjänster: ${r.locationProviders.joinToString { "${it.first} ${if (it.second) "på" else "av"}" }.ifEmpty { "inga" }}")
+        appendLine("Fjärrutlösare, frontkameran ser: ${r.remoteFrontSize.ifEmpty { "inte använd än" }}")
         appendLine("Manuell sensor: ${r.manual} · RAW: ${r.raw}")
         appendLine("CameraX-tillägg bak: ${r.extensions.back.ifEmpty { listOf("-") }.joinToString()}")
         appendLine("CameraX-tillägg fram: ${r.extensions.front.ifEmpty { listOf("-") }.joinToString()}")

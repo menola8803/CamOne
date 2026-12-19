@@ -96,6 +96,7 @@ import androidx.compose.ui.draw.clip
 import se.snc.camera.data.ThemeOption
 import se.snc.camera.ui.components.PrimaryButton
 import se.snc.camera.data.PhotoFormat
+import se.snc.camera.data.RemoteWatch
 
 @StringRes
 fun GridOption.labelRes() = when (this) {
@@ -288,6 +289,54 @@ fun SettingsScreen(
                 FieldLabel(stringResource(R.string.setting_watermark_preview))
                 WatermarkPreview(title = WatermarkText.title(shown), details = settings.watermarkDetails)
             }
+        }
+
+        // ---------------- Fjärrutlösare ----------------
+        UsbCard {
+            SectionLabel(stringResource(R.string.section_remote))
+            Text(
+                stringResource(R.string.setting_remote_intro),
+                color = Ui.Muted,
+                fontFamily = BodyFont,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            )
+            FieldLabel(stringResource(R.string.setting_remote_watch))
+            ChoiceGrid(
+                options = RemoteWatch.entries,
+                selected = settings.remoteWatch,
+                label = { stringResource(if (it == RemoteWatch.SAME) R.string.remote_watch_same else R.string.remote_watch_front) },
+                onSelect = { v -> update { it.copy(remoteWatch = v) } },
+                columns = 2
+            )
+            Text(
+                stringResource(
+                    if (settings.remoteWatch == RemoteWatch.SAME) R.string.remote_watch_same_desc else R.string.remote_watch_front_desc
+                ),
+                color = Ui.Muted,
+                fontFamily = BodyFont,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            )
+            Spacer(Modifier.height(2.dp))
+            ToggleRow(
+                title = stringResource(R.string.setting_remote_sound),
+                subtitle = stringResource(R.string.setting_remote_sound_desc),
+                checked = settings.remoteSound,
+                onChange = { v -> update { it.copy(remoteSound = v) } }
+            )
+            ToggleRow(
+                title = stringResource(R.string.setting_remote_ir),
+                subtitle = stringResource(R.string.setting_remote_ir_desc),
+                checked = settings.remoteIrRemoval,
+                onChange = { v -> update { it.copy(remoteIrRemoval = v) } }
+            )
+            ToggleRow(
+                title = stringResource(R.string.setting_remote_frame),
+                subtitle = stringResource(R.string.setting_remote_frame_desc),
+                checked = settings.remoteFrame,
+                onChange = { v -> update { it.copy(remoteFrame = v) } }
+            )
         }
 
         // ---------------- Video ----------------

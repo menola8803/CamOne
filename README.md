@@ -26,6 +26,8 @@ där man trycker på texten för att markera, kopiera eller dela den.
 - Video 720p / 1080p / 4K i **30 eller 60 fps**, med paus, ficklampa och stabilisering
 - **Slow motion** (120/240/480 fps, spelas upp 4–16× långsammare) och **tidsförlopp** (0,5–5 s mellan bilderna)
 - **Panorama**: svep åt sidan med telefonen stående – guldlinje och prick visar lutningen, bilderna sys ihop i telefonen
+- **Fjärrutlösare** (Fjärr i självutlösarknappen): en vanlig tv-fjärrkontroll tar bilden – kameran ser lampan, blinkar två gånger
+  med tick, tick och ett mekaniskt slutarljud; bildruta med nyp och dra; fjärrkontrollens lampa suddas bort ur bilden
 - **Dubbel**: fram- och bakkameran samtidigt i var sin halva – foto eller video med ljud; håll in och dra för att byta plats (även under inspelning)
 - **Skanna**: QR- och streckkoder med åtgärder (länk, Wi-Fi, kontakt, ring, mejl, sms, karta) och dokumentskanner till PDF;
   snabbinställningsrutan **Skanna QR**
