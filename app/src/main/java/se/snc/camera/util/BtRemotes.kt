@@ -67,7 +67,14 @@ object BtRemotes {
 
     fun refresh() {
         val m = manager ?: return
-        val list = m.inputDeviceIds.mapNotNull { InputDevice.getDevice(it) }.filter(::isRemote).map { it.name.trim() }.distinct()
+        val list = ArrayList<String>()
+        for (id in m.inputDeviceIds) {
+            val d: InputDevice = InputDevice.getDevice(id) ?: continue
+            if (isRemote(d)) {
+                val n = d.name.trim()
+                if (n !in list) list.add(n)
+            }
+        }
         if (list != _names.value) {
             Log.i(TAG, "Bluetooth: ${if (list.isEmpty()) "ingen fjärrkontroll ansluten" else "ansluten ${list.joinToString()}"}")
             _names.value = list
