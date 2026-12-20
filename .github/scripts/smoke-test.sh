@@ -1167,7 +1167,8 @@ check "Kamerasidan visar kameran för video" $UI exists --contains "Back camera 
 check "Kamerasidan visar kameraparet i Dubbel" $UI exists --contains "Dual mode, cameras" --scroll --timeout 15
 check "Kamerasidan visar kodaren för dubbelvideo" $UI exists --text "Dual video encoder" --scroll --timeout 15
 check "Kamerasidan visar fjärrutlösaren med frontkameran" $UI exists --text "Remote shutter, front camera watching" --scroll --timeout 15
-check "Kamerasidan visar platstjänsterna" $UI exists --text "Location services" --scroll --timeout 15
+# Raden ligger direkt under fjärrutlösarens rad; svepet kan rulla förbi den till botten, så tiden räcker för att vända
+check "Kamerasidan visar platstjänsterna" $UI exists --text "Location services" --scroll --timeout 40
 # Bakkamerans rubrik kommer direkt efter sammanfattningen – leta innan sidan rullas långt ned
 # (--scroll rullar bara nedåt)
 check "Kamerasidan visar bakkameran" $UI exists --contains "BACK CAMERA" --scroll --timeout 25
