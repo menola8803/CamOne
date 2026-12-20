@@ -63,7 +63,20 @@ def visible(node, w, h):
 
 
 def find(root, args, w, h):
+    # --below: bara träffar som ligger under (och efter) en synlig rubrik med den texten,
+    # t.ex. "Off" i rutnätsvalet och inte "Off" i ett ljudval längre upp
+    below = getattr(args, "below", None)
+    floor = None
+    if below is not None:
+        for n in root.iter("node"):
+            if (n.get("text", "") or "") == below and visible(n, w, h) and bounds(n):
+                floor = bounds(n)[3]
+                break
+        if floor is None:
+            return None
     for n in root.iter("node"):
+        if floor is not None and (bounds(n) is None or bounds(n)[1] < floor):
+            continue
         t = n.get("text", "") or ""
         d = n.get("content-desc", "") or ""
         hit = (
@@ -146,6 +159,7 @@ def main():
     p.add_argument("--text")
     p.add_argument("--desc")
     p.add_argument("--contains")
+    p.add_argument("--below")
     p.add_argument("--timeout", type=float, default=8)
     p.add_argument("--scroll", action="store_true")
     p.add_argument("--selected", action="store_true")

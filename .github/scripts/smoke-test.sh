@@ -197,7 +197,7 @@ if [ -n "$RF" ]; then
   log "  Fjärrbild: $RF ${RDIM:-?} (${CROP:-ingen beskärning i loggen})"
   check "Fjärrbilden är beskuren till bildrutan (${RDIM:-?}, ${CROP##*→ })" [ -n "$RDIM" -a "$RDIM" = "${CROP##*→ }" ]
 fi
-check "Ljuden kunde spelas" sh -c "! adb logcat -d -s SncCamera:V 2>/dev/null | grep -q 'Fjärr: ljudet kunde inte'"
+check "Ljuden kunde spelas" sh -c "! adb logcat -d -s SncCamera:V 2>/dev/null | grep -qE 'Ljud: .* kunde inte'"
 check "Appen lever efter fjärrbilden" alive
 # Fjärr → Av
 tap --desc "Timer"
@@ -974,12 +974,22 @@ W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1); H=$(a
 adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 400; sleep 1
 shot 21b-installningar-mitten
 check "Inställningar har Fjärrutlösare (kamera som ser fjärrkontrollen)" $UI exists --text "Camera that sees the remote" --scroll --timeout 25
-check "Fjärrutlösare: ljud som en gammal kamera och bildruta" sh -c "$UI exists --text 'Old camera sound' --scroll --timeout 10 && $UI exists --text 'Photo frame' --scroll --timeout 10"
+check "Fjärrutlösare: IR eller BT, tick före bilden och bildruta" sh -c "$UI exists --text 'BT (Bluetooth)' --scroll --timeout 10 && $UI exists --text 'Tick before the photo' --scroll --timeout 10 && $UI exists --text 'Photo frame' --scroll --timeout 10"
 shot 21b2-installningar-fjarr
+$UI tap --text "BT (Bluetooth)" --scroll --timeout 10 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte BT (Bluetooth)"
+sleep 2
+shot 21b3-installningar-bt
+check "BT: visar att ingen Bluetooth-fjärrkontroll är ansluten" $UI exists --contains "No Bluetooth remote connected" --scroll --timeout 10
+check "BT: valet av kamera som ser fjärrkontrollen är dolt" bash -c "! $UI exists --text 'Camera that sees the remote' --timeout 2"
+$UI tap --text "IR (TV remote)" --scroll --timeout 10 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte IR (TV remote)"
+sleep 2
+check "IR: valet av kamera som ser fjärrkontrollen syns igen" $UI exists --text "Camera that sees the remote" --scroll --timeout 10
+check "Allmänt: slutarljud med Av, Telefonens och Eget ljud" sh -c "$UI exists --text 'Shutter sound' --scroll --timeout 15 && $UI exists --text 'Own sound' --scroll --timeout 10"
+shot 21b4-installningar-slutarljud
 tap --text "Rule of thirds" --scroll
 sleep 1
 shot 21c-val-rutnat
-tap --text "Off" --scroll
+$UI tap --text "Off" --below "Grid" --scroll --timeout 10 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte Av i rutnätet"
 $UI tap --text "About" --scroll --timeout 30 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte Om-raden"
 sleep 3
 shot 22-om

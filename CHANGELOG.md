@@ -2,6 +2,14 @@
 
 Varje version beskrivs här och under **Releases** på GitHub. Punktlistan för versionen visas också i appen under **Inställningar → Uppdateringar** när en ny version finns.
 
+## Version 1.17.1 – 2026-12-19
+
+- Slutarljud: välj Av, Telefonens eller Eget ljud under Inställningar › Allmänt. Med Eget ljud väljer du en ljudfil i telefonen (MP3, M4A, OGG, WAV, FLAC och fler). Tystnad i början och slutet klipps bort, högst 2 sekunder spelas och ljudet spelas upp direkt när du valt det. Gäller alla bilder: avtryckaren, volymknapparna, Bluetooth-fjärrkontroller och Fjärr.
+- Fjärrutlösare: välj IR (tv-fjärr) eller BT (Bluetooth) under Inställningar › Fjärrutlösare. Med BT letar kameran inte efter IR-ljus, och fjärrkontrollens knapp startar tick, tick, blinkningarna och bilden. Inställningen visar vilken fjärrkontroll som är ansluten.
+- Bluetooth-fjärrkontrollens namn står under sökaren medan den är ansluten, och efter ett tryck står det till exempel "Dispho tog bilden". Namnet läses från fjärrkontrollen. Hörlurar räknas inte.
+- Tick före bilden: Av, Telefonens eller Eget ljud.
+- De egna syntetiska ljuden och valet Ljud som en gammal kamera är borttagna. Inga ljud hörs när Stör ej är på.
+
 ## Version 1.17.0 – 2026-12-19
 
 - Fjärrutlösare: tryck på självutlösarknappen tills den visar en fjärrkontroll (Av → 3 s → 5 s → 10 s → Fjärr) i Foto, Porträtt, Natt eller Pro. Rikta en vanlig tv-fjärrkontroll mot kameran och tryck på valfri knapp: kameran ser lampan var som helst i bilden, blinkar två gånger (blixtlampan, eller skärmen med frontkameran) och tar bilden. Avtryckaren gör samma sak.

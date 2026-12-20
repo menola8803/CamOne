@@ -24,6 +24,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import se.snc.camera.camera.Watermark
 import se.snc.camera.camera.WatermarkText
+import se.snc.camera.util.BtRemotes
+import se.snc.camera.util.CustomSounds
 import se.snc.camera.util.isGranted
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -47,6 +49,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -96,6 +99,7 @@ import androidx.compose.ui.draw.clip
 import se.snc.camera.data.ThemeOption
 import se.snc.camera.ui.components.PrimaryButton
 import se.snc.camera.data.PhotoFormat
+import se.snc.camera.data.RemoteKind
 import se.snc.camera.data.RemoteWatch
 
 @StringRes
@@ -301,36 +305,62 @@ fun SettingsScreen(
                 fontSize = 13.sp,
                 lineHeight = 18.sp
             )
-            FieldLabel(stringResource(R.string.setting_remote_watch))
+            // IR (tv-fjärrkontroll som kameran ser) eller BT (Bluetooth-fjärrkontroll)
+            FieldLabel(stringResource(R.string.setting_remote_kind))
             ChoiceGrid(
-                options = RemoteWatch.entries,
-                selected = settings.remoteWatch,
-                label = { stringResource(if (it == RemoteWatch.SAME) R.string.remote_watch_same else R.string.remote_watch_front) },
-                onSelect = { v -> update { it.copy(remoteWatch = v) } },
+                options = RemoteKind.entries,
+                selected = settings.remoteKind,
+                label = { stringResource(if (it == RemoteKind.IR) R.string.remote_kind_ir else R.string.remote_kind_bt) },
+                onSelect = { v -> update { it.copy(remoteKind = v) } },
                 columns = 2
             )
-            Text(
-                stringResource(
-                    if (settings.remoteWatch == RemoteWatch.SAME) R.string.remote_watch_same_desc else R.string.remote_watch_front_desc
-                ),
-                color = Ui.Muted,
-                fontFamily = BodyFont,
-                fontSize = 13.sp,
-                lineHeight = 18.sp
+            if (settings.remoteKind == RemoteKind.BT) {
+                val btNames by BtRemotes.names.collectAsState()
+                Text(
+                    if (btNames.isEmpty()) stringResource(R.string.remote_bt_none)
+                    else stringResource(R.string.remote_bt_connected, btNames.joinToString()),
+                    color = if (btNames.isEmpty()) Ui.Muted else Ui.Text,
+                    fontFamily = BodyFont,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
+            } else {
+                FieldLabel(stringResource(R.string.setting_remote_watch))
+                ChoiceGrid(
+                    options = RemoteWatch.entries,
+                    selected = settings.remoteWatch,
+                    label = { stringResource(if (it == RemoteWatch.SAME) R.string.remote_watch_same else R.string.remote_watch_front) },
+                    onSelect = { v -> update { it.copy(remoteWatch = v) } },
+                    columns = 2
+                )
+                Text(
+                    stringResource(
+                        if (settings.remoteWatch == RemoteWatch.SAME) R.string.remote_watch_same_desc else R.string.remote_watch_front_desc
+                    ),
+                    color = Ui.Muted,
+                    fontFamily = BodyFont,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
+            }
+            Spacer(Modifier.height(2.dp))
+            SoundChoiceField(
+                title = stringResource(R.string.setting_tick_sound),
+                description = stringResource(R.string.setting_tick_sound_desc),
+                kind = CustomSounds.TICK,
+                choice = settings.tickSound,
+                customName = settings.tickSoundName,
+                onChange = { v, name -> update { it.copy(tickSound = v, tickSoundName = name ?: it.tickSoundName) } }
             )
             Spacer(Modifier.height(2.dp))
-            ToggleRow(
-                title = stringResource(R.string.setting_remote_sound),
-                subtitle = stringResource(R.string.setting_remote_sound_desc),
-                checked = settings.remoteSound,
-                onChange = { v -> update { it.copy(remoteSound = v) } }
-            )
-            ToggleRow(
-                title = stringResource(R.string.setting_remote_ir),
-                subtitle = stringResource(R.string.setting_remote_ir_desc),
-                checked = settings.remoteIrRemoval,
-                onChange = { v -> update { it.copy(remoteIrRemoval = v) } }
-            )
+            if (settings.remoteKind == RemoteKind.IR) {
+                ToggleRow(
+                    title = stringResource(R.string.setting_remote_ir),
+                    subtitle = stringResource(R.string.setting_remote_ir_desc),
+                    checked = settings.remoteIrRemoval,
+                    onChange = { v -> update { it.copy(remoteIrRemoval = v) } }
+                )
+            }
             ToggleRow(
                 title = stringResource(R.string.setting_remote_frame),
                 subtitle = stringResource(R.string.setting_remote_frame_desc),
@@ -394,11 +424,15 @@ fun SettingsScreen(
         // ---------------- Allmänt ----------------
         UsbCard {
             SectionLabel(stringResource(R.string.section_general))
-            ToggleRow(
+            SoundChoiceField(
                 title = stringResource(R.string.setting_shutter_sound),
-                checked = settings.shutterSound,
-                onChange = { v -> update { it.copy(shutterSound = v) } }
+                description = stringResource(R.string.setting_shutter_sound_desc),
+                kind = CustomSounds.SHUTTER,
+                choice = settings.shutterSoundMode,
+                customName = settings.shutterSoundName,
+                onChange = { v, name -> update { it.copy(shutterSoundMode = v, shutterSoundName = name ?: it.shutterSoundName) } }
             )
+            Spacer(Modifier.height(2.dp))
             ToggleRow(
                 title = stringResource(R.string.setting_haptics),
                 checked = settings.haptics,

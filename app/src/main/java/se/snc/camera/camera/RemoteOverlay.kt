@@ -1,5 +1,14 @@
 package se.snc.camera.camera
 
+import android.os.SystemClock
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import se.snc.camera.util.BtPress
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,6 +60,7 @@ fun RemoteOverlay(
     state: CameraUiState,
     frameShown: Boolean,
     topPadding: Dp,
+    btNames: List<String> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -115,11 +125,17 @@ fun RemoteOverlay(
         val title: String
         val text: String
         if (state.remoteBlink > 0) {
-            title = stringResource(if (state.remoteByRemote) R.string.remote_detected else R.string.remote_by_shutter)
+            title = state.remoteByName
+                ?: stringResource(if (state.remoteByRemote) R.string.remote_detected else R.string.remote_by_shutter)
             text = stringResource(R.string.remote_blink, state.remoteBlink)
         } else {
             title = stringResource(R.string.remote_on)
-            text = stringResource(if (state.remoteFrontWatch) R.string.remote_hint_front else R.string.remote_hint)
+            text = when {
+                state.remoteBt && btNames.isNotEmpty() -> stringResource(R.string.remote_hint_bt, btNames.joinToString())
+                state.remoteBt -> stringResource(R.string.remote_hint_bt_none)
+                state.remoteFrontWatch -> stringResource(R.string.remote_hint_front)
+                else -> stringResource(R.string.remote_hint)
+            }
         }
         val shape = RoundedCornerShape(18.dp)
         Row(
@@ -140,5 +156,43 @@ fun RemoteOverlay(
                 Text(text, color = Usb.Text, fontSize = 13.sp, lineHeight = 17.sp)
             }
         }
+    }
+}
+
+/**
+ * Bluetooth-fjärrkontrollen under sökaren: Bluetooth-tecknet och namnet medan den är ansluten, och en
+ * kort stund efter ett tryck "… tog bilden" i guld.
+ */
+@Composable
+fun BtBadge(
+    names: List<String>,
+    pressed: BtPress?,
+    video: Boolean,
+    modifier: Modifier = Modifier
+) {
+    var active by remember { mutableStateOf(false) }
+    LaunchedEffect(pressed) {
+        if (pressed != null && SystemClock.elapsedRealtime() - pressed.atMs < 1500) {
+            active = true
+            delay(2500)
+            active = false
+        }
+    }
+    val name = (if (active) pressed?.name else null) ?: names.firstOrNull() ?: return
+    val text = if (active) stringResource(if (video) R.string.bt_pressed else R.string.bt_took_photo, name) else name
+    val desc = stringResource(R.string.cd_bt_remote, text)
+    val shape = RoundedCornerShape(19.dp)
+    Row(
+        modifier
+            .clip(shape)
+            .background(if (active) Usb.Gold.copy(alpha = 0.22f) else GlassStrong)
+            .border(if (active) 1.5.dp else 1.dp, if (active) Usb.Gold else Usb.Gold.copy(alpha = 0.45f), shape)
+            .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+            .semantics { contentDescription = desc },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Rounded.Bluetooth, contentDescription = null, tint = Usb.GoldL, modifier = Modifier.size(18.dp))
+        Text(text, color = if (active) Usb.GoldL else Usb.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }

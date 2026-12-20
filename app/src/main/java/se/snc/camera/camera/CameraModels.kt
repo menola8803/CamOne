@@ -186,6 +186,10 @@ data class CameraUiState(
     val remoteBlink: Int = 0,
     /** Blinkandet startades av fjärrkontrollen (annars av avtryckaren). */
     val remoteByRemote: Boolean = false,
+    /** Blinkandet startades av den här Bluetooth-fjärrkontrollen (namnet), annars null. */
+    val remoteByName: String? = null,
+    /** Fjärr med Bluetooth-fjärrkontroll (ingen kamera lyssnar efter IR-ljus). */
+    val remoteBt: Boolean = false,
     /** Var lampan syntes, i sökaren (0–1), eller null. */
     val remoteSpot: Pair<Float, Float>? = null,
     /** Bildrutan som bestämmer vad som kommer med i bilden. */

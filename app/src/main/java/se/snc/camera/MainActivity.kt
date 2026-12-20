@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import se.snc.camera.util.BtRemotes
 import se.snc.camera.util.HardwareKeys
 import se.snc.camera.util.KeyCommand
 
@@ -75,6 +76,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        BtRemotes.start(this)
         if (savedInstanceState == null) handleIntent(intent)
 
         setContent {
@@ -238,6 +240,21 @@ class MainActivity : ComponentActivity() {
             @Suppress("DEPRECATION")
             getParcelableExtra(Intent.EXTRA_STREAM)
         }
+
+    /**
+     * Bluetooth-fjärrkontroller (och andra externa knappenheter) tar alltid bilden, oavsett vad
+     * volymknapparna är inställda på. De fångas här, före vyerna, så att Enter inte trycker på en knapp.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (HardwareKeys.cameraActive && event.keyCode in BtRemotes.shutterKeys && BtRemotes.isRemote(event.device)) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                event.device?.let { BtRemotes.pressed(it) }
+                HardwareKeys.emit(KeyCommand.SHUTTER)
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (HardwareKeys.cameraActive) {

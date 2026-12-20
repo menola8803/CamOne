@@ -1,5 +1,5 @@
 {
-  "version": "1.17.0",
+  "version": "1.17.1",
   "sv": [
     {
       "title": "Kameran",
@@ -60,13 +60,14 @@
     {
       "title": "Fjärrutlösare",
       "items": [
-        "Ta bilden med en vanlig tv-fjärrkontroll. Tryck på självutlösarknappen tills den visar en fjärrkontroll i guld (Av → 3 s → 5 s → 10 s → Fjärr). Fjärr finns i Foto, Porträtt, Natt och Pro.",
-        "Rikta fjärrkontrollen mot kameran och tryck på valfri knapp. Kameran ser fjärrkontrollens lampa var som helst i bilden, blinkar två gånger och tar sedan bilden. Med bakkameran blinkar blixtlampan, med frontkameran blinkar skärmen. Avtryckaren och volymknapparna gör samma sak.",
-        "Under blinkandet hörs tick, tick och sedan ett mekaniskt slutarljud som på en gammal kamera. Tryck på skärmen eller avtryckaren för att avbryta. Efter en bild väntar fjärrutlösaren 3 sekunder innan den lyssnar igen.",
-        "Bildrutan: en ruta med guldhörn bestämmer vad som kommer med i bilden. Nyp för att göra den större eller mindre och dra med ett finger för att flytta den. Det som ligger utanför blir mörkare och skärs bort. Vid rutan står hur stor bilden blir, till exempel 75 % · 7,1 MP. Kameran zoomar inte, så den ser fjärrkontrollen i hela bilden. Knapparna .6, 1, 2 och 5 väljer fortfarande objektiv.",
-        "Syns fjärrkontrollens lampa i bilden (om du håller in knappen) suddas den bort direkt.",
-        "Prova först att kameran ser fjärrkontrollen: rikta den mot kameran och tryck. En lila eller vit prick ska blinka i sökaren. Telefonens kameror släpper bara igenom lite infrarött ljus, så det går bäst på några meters håll och inte rakt mot en stark lampa.",
-        "Under Inställningar › Fjärrutlösare väljer du vilken kamera som ser fjärrkontrollen. Samma som fotar är förval. Frontkameran: du riktar fjärrkontrollen mot skärmsidan medan bakkameran tar bilden (Foto, vanligt foto utan HDR). Båda kamerorna är då igång samtidigt och bilderna kan bli mindre – storleken står på sidan Kameror. Där stänger du också av ljudet, borttagningen av IR-ljus och bildrutan (då zoomar nypandet som vanligt)."
+        "Ta bilden med en tv-fjärrkontroll (IR) eller en Bluetooth-fjärrkontroll (BT). Välj vilken under Inställningar › Fjärrutlösare. Tryck sedan på självutlösarknappen tills den visar en fjärrkontroll i guld (Av → 3 s → 5 s → 10 s → Fjärr). Fjärr finns i Foto, Porträtt, Natt och Pro.",
+        "IR: rikta fjärrkontrollen mot kameran och tryck på valfri knapp. Kameran ser fjärrkontrollens lampa var som helst i bilden.",
+        "BT: para ihop fjärrkontrollen i telefonens Bluetooth-inställningar och tryck på dess knapp. Kameran letar då inte efter IR-ljus. Fjärrkontrollens namn, det som syns i Bluetooth-inställningarna, står under sökaren så länge den är ansluten, och en kort stund efter ett tryck står det till exempel \"Dispho tog bilden\". Bluetooth-fjärrkontrollens knapp fungerar som avtryckaren även när självutlösaren står på Av.",
+        "Kameran blinkar två gånger innan bilden tas: blixtlampan med bakkameran, skärmen med frontkameran. Varje blink ger ett tick och bilden ger slutarljudet. Avtryckaren och volymknapparna gör samma sak. Tryck på skärmen eller avtryckaren för att avbryta. Efter en bild väntar fjärrutlösaren 3 sekunder.",
+        "Bildrutan: en ruta med guldhörn bestämmer vad som kommer med i bilden. Nyp för att göra den större eller mindre och dra med ett finger för att flytta den. Det som ligger utanför blir mörkare och skärs bort. Vid rutan står hur stor bilden blir, till exempel 75 % · 7,1 MP. Kameran zoomar inte. Knapparna .6, 1, 2 och 5 väljer fortfarande objektiv.",
+        "IR: syns fjärrkontrollens lampa i bilden (om du håller in knappen) suddas den bort direkt. Prova först att kameran ser fjärrkontrollen: rikta den mot kameran och tryck. En lila eller vit prick ska blinka i sökaren. Det går bäst på några meters håll och inte rakt mot en stark lampa.",
+        "IR: under Inställningar › Fjärrutlösare väljer du också vilken kamera som ser fjärrkontrollen. Samma som fotar är förval. Frontkameran: du riktar fjärrkontrollen mot skärmsidan medan bakkameran tar bilden (Foto, vanligt foto utan HDR). Båda kamerorna är då igång samtidigt och bilderna kan bli mindre – storleken står på sidan Kameror.",
+        "Ljuden: Tick före bilden (Fjärrutlösare) och Slutarljud (Allmänt) kan vara Av, Telefonens eller Eget ljud. Med Eget ljud väljer du en ljudfil i telefonen – MP3, M4A/AAC, OGG, Opus, WAV, FLAC, AMR eller 3GP. Tystnad i början och slutet klipps bort och högst 2 sekunder spelas. Ljuden hörs inte när Stör ej är på."
       ]
     },
     {
@@ -130,7 +131,7 @@
       "items": [
         "Språk (Svenska eller English) och tema (Mörk eller Beige). Kameran, bildvisaren och redigeraren är alltid mörka.",
         "Foto, Video, Sökare och Allmänt: bildformat, filformat, kvalitet, Ultra HDR, stabilisering, ljud, rutnät, vattenpass, slutarljud, vibration och volymknappar.",
-        "Fjärrutlösare: vilken kamera som ser fjärrkontrollen, ljud som en gammal kamera, borttagning av IR-ljus och bildrutan.",
+        "Fjärrutlösare: IR eller BT, vilken kamera som ser fjärrkontrollen (IR), tick före bilden, borttagning av IR-ljus och bildrutan. Allmänt: slutarljud (Av, Telefonens eller Eget ljud).",
         "Vattenstämpel (Foto, av från början): din text i nedre vänstra hörnet på foton, med en tunn guldlinje – och om du vill brännvidd, bländare, slutartid, ISO och datum på raden under. Förhandsvisningen visar hur den blir, och i sökaren syns den där den hamnar på bilden. Filmer och RAW-filer får ingen vattenstämpel.",
         "Spara plats (Allmänt, av från början): när du slår på den frågar telefonen om platsbehörighet. Därefter sparas GPS-positionen i foton och filmer. Appen lyssnar bara på platsen medan kameran är öppen och använder Androids egna platstjänster.",
         "Kameror visar vad telefonen ger appen tillgång till: varje lins, bildfrekvens, slow motion (och vilka val appen erbjuder), vilket kamerapar Dubbel använder, kodaren för dubbelvideo, platstjänster, RAW, 1440p-video, Ultra HDR, HDR-video och dolda högupplösta inställningar. Rapporten kan kopieras eller delas."
@@ -213,13 +214,14 @@
     {
       "title": "Remote shutter",
       "items": [
-        "Take the photo with an ordinary TV remote. Tap the timer button until it shows a gold remote (Off → 3 s → 5 s → 10 s → Remote). Remote is available in Photo, Portrait, Night and Pro.",
-        "Point the remote at the camera and press any button. The camera sees the remote's lamp anywhere in the picture, blinks twice and then takes the photo. With the back camera the flash blinks, with the front camera the screen blinks. The shutter button and the volume keys do the same.",
-        "While it blinks you hear tick, tick and then a mechanical shutter sound like an old camera. Tap the screen or the shutter button to cancel. After a photo the remote shutter waits 3 seconds before it listens again.",
-        "The photo frame: a frame with gold corners decides what is in the photo. Pinch to make it bigger or smaller and drag with one finger to move it. Everything outside is darkened and cut away. Next to the frame you see how big the photo will be, for example 75 % · 7.1 MP. The camera doesn't zoom, so it sees the remote in the whole picture. The .6, 1, 2 and 5 buttons still choose the lens.",
-        "If the remote's lamp shows in the photo (when you hold the button down), it is blurred away straight away.",
-        "First check that the camera sees the remote: point it at the camera and press. A purple or white dot should blink in the viewfinder. The phone's cameras only let a little infrared light through, so it works best from a few metres and not straight into a bright lamp.",
-        "Under Settings › Remote shutter you choose which camera sees the remote. Same as the photo is the default. Front camera: you point the remote at the screen side while the back camera takes the photo (Photo, a normal photo without HDR). Both cameras then run at once and the photos can be smaller – the size is shown on the Cameras page. There you also turn off the sound, the IR light removal and the photo frame (then pinching zooms as usual)."
+        "Take the photo with a TV remote (IR) or a Bluetooth remote (BT). Choose which under Settings › Remote shutter. Then tap the timer button until it shows a gold remote (Off → 3 s → 5 s → 10 s → Remote). Remote is available in Photo, Portrait, Night and Pro.",
+        "IR: point the remote at the camera and press any button. The camera sees the remote's lamp anywhere in the picture.",
+        "BT: pair the remote in the phone's Bluetooth settings and press its button. The camera then doesn't look for IR light. The remote's name, as shown in the Bluetooth settings, appears below the viewfinder while it is connected, and briefly after a press it says for example \"Dispho took the photo\". The Bluetooth remote's button works like the shutter button also when the timer is Off.",
+        "The camera blinks twice before the photo: the flash with the back camera, the screen with the front camera. Each blink gives a tick and the photo gives the shutter sound. The shutter button and the volume keys do the same. Tap the screen or the shutter button to cancel. After a photo the remote shutter waits 3 seconds.",
+        "The photo frame: a frame with gold corners decides what is in the photo. Pinch to make it bigger or smaller and drag with one finger to move it. Everything outside is darkened and cut away. Next to the frame you see how big the photo will be, for example 75 % · 7.1 MP. The camera doesn't zoom. The .6, 1, 2 and 5 buttons still choose the lens.",
+        "IR: if the remote's lamp shows in the photo (when you hold the button down), it is blurred away straight away. First check that the camera sees the remote: point it at the camera and press. A purple or white dot should blink in the viewfinder. It works best from a few metres and not straight into a bright lamp.",
+        "IR: under Settings › Remote shutter you also choose which camera sees the remote. Same as the photo is the default. Front camera: you point the remote at the screen side while the back camera takes the photo (Photo, a normal photo without HDR). Both cameras then run at once and the photos can be smaller – the size is shown on the Cameras page.",
+        "Sounds: Tick before the photo (Remote shutter) and Shutter sound (General) can be Off, Phone's or Own sound. With Own sound you choose a sound file on the phone – MP3, M4A/AAC, OGG, Opus, WAV, FLAC, AMR or 3GP. Silence at the start and end is trimmed and at most 2 seconds are played. The sounds aren't heard when Do Not Disturb is on."
       ]
     },
     {
@@ -283,7 +285,7 @@
       "items": [
         "Language (Svenska or English) and theme (Dark or Beige). The camera, viewer and editor are always dark.",
         "Photo, Video, Viewfinder and General: aspect ratio, file format, quality, Ultra HDR, stabilization, sound, grid, level, shutter sound, vibration and volume keys.",
-        "Remote shutter: which camera sees the remote, old camera sound, IR light removal and the photo frame.",
+        "Remote shutter: IR or BT, which camera sees the remote (IR), tick before the photo, IR light removal and the photo frame. General: shutter sound (Off, Phone's or Own sound).",
         "Watermark (Photo, off from the start): your text in the bottom-left corner of photos, with a thin gold line – and if you like, focal length, aperture, shutter speed, ISO and date on the line below. The preview shows how it looks, and the viewfinder shows it where it lands on the photo. Videos and RAW files get no watermark.",
         "Save location (General, off from the start): when you turn it on, the phone asks for location permission. After that the GPS position is saved in photos and videos. The app only listens for the location while the camera is open and uses Android's own location services.",
         "Cameras shows what the phone gives the app access to: each lens, frame rates, slow motion (and the choices the app offers), the camera pair Dual uses, the dual video encoder, location services, RAW, 1440p video, Ultra HDR, HDR video and hidden high-resolution settings. The report can be copied or shared."

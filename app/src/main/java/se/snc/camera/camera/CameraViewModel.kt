@@ -81,9 +81,14 @@ import se.snc.camera.data.AspectOption
 import se.snc.camera.data.FlashOption
 import se.snc.camera.data.GridOption
 import se.snc.camera.data.MediaRepository
+import se.snc.camera.data.RemoteKind
 import se.snc.camera.data.RemoteWatch
+import se.snc.camera.data.SoundChoice
 import se.snc.camera.data.TimerOption
 import se.snc.camera.data.VideoQualityOption
+import se.snc.camera.util.BtRemotes
+import se.snc.camera.util.CustomSoundPlayer
+import se.snc.camera.util.CustomSounds
 import se.snc.camera.util.await
 import java.util.concurrent.TimeUnit
 import se.snc.camera.editor.PhotoFilter
@@ -302,7 +307,8 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     private val docPageFiles = mutableListOf<File>()
 
     // Fjärrutlösaren (RemoteShutter.kt, IrDetector.kt): en tv-fjärrkontrolls lampa som blinkar i bilden
-    private val remoteSounds = RemoteSounds()
+    /** Egna ljud (slutarljud och tick) som användaren valt. */
+    private val customSounds = CustomSoundPlayer(context)
     private val remoteFeed = RemoteFeed { spot -> viewModelScope.launch { onRemoteSpot(spot) } }
     private var remoteAnalysis: ImageAnalysis? = null
     private var remoteJob: Job? = null
@@ -318,7 +324,6 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val rotation: Int,
         val front: Boolean,
         val mirrorSaved: Boolean,
-        val sound: Boolean,
         val irRemoval: Boolean,
         val startedMs: Long
     )
@@ -390,13 +395,15 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val jpegQuality: Int,
         val videoFps: Int,
         val remote: Boolean,
-        val remoteWatch: RemoteWatch
+        val remoteWatch: RemoteWatch,
+        val remoteKind: RemoteKind
     )
 
     init {
         // Sidor från en tidigare körning som aldrig blev en PDF
         runCatching { DocumentPdf.pagesDir(context).deleteRecursively() }
         sound.load(MediaActionSound.SHUTTER_CLICK)
+        sound.load(MediaActionSound.FOCUS_COMPLETE)
         sound.load(MediaActionSound.START_VIDEO_RECORDING)
         sound.load(MediaActionSound.STOP_VIDEO_RECORDING)
 
@@ -417,7 +424,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 .map {
                     BindKey(
                         it.aspect, it.hdr, it.videoQuality, it.videoStabilization, it.maxQuality, it.jpegQuality, it.videoFps,
-                        it.timer == TimerOption.REMOTE, it.remoteWatch
+                        it.timer == TimerOption.REMOTE, it.remoteWatch, it.remoteKind
                     )
                 }
                 .distinctUntilChanged()
@@ -496,7 +503,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         scanExecutor.shutdown()
         runCatching { DocumentPdf.pagesDir(context).deleteRecursively() }
         sound.release()
-        remoteSounds.release()
+        customSounds.release()
         portrait.close()
         super.onCleared()
     }
@@ -603,9 +610,10 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         // Fram och bak samtidigt
         if (st.mode == CameraMode.DUAL) return bindDual(cp, owner, view, hasFront, hasBack)
 
-        // Fjärrutlösaren: frontkameran ser fjärrkontrollen medan bakkameran fotar (Foto). Går det inte
-        // lyssnar kameran som fotar i stället.
-        val remote = remoteWanted(st.mode, s)
+        // Fjärrutlösaren med IR: frontkameran ser fjärrkontrollen medan bakkameran fotar (Foto). Går det
+        // inte lyssnar kameran som fotar i stället. Med BT (Bluetooth-knappen) lyssnar ingen kamera.
+        val remoteOn = remoteWanted(st.mode, s)
+        val remote = remoteOn && s.remoteKind == RemoteKind.IR
         if (remote && s.remoteWatch == RemoteWatch.FRONT && st.mode == CameraMode.PHOTO && !front && hasFront) {
             if (bindRemoteFront(cp, owner, view, s, hasFront, hasBack)) return true
             if (!remoteFrontFailShown) {
@@ -1006,7 +1014,15 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             val source = remoteAnalysis ?: assistAnalysis ?: nightAnalysis
             Log.i(TAG, "Fjärr: lyssnar (analys ${source?.resolutionInfo?.resolution}, kamera $boundId, ${cam.cameraInfo.sensorRotationDegrees}°)")
         }
-        _state.update { it.copy(remoteListening = listening, remoteFrontWatch = false, remotePhotoPixels = photoPixels(s)) }
+        if (remoteOn && !remote) Log.i(TAG, "Fjärr: Bluetooth (${BtRemotes.names.value.ifEmpty { listOf("ingen ansluten") }.joinToString()})")
+        _state.update {
+            it.copy(
+                remoteListening = listening || (remoteOn && !remote),
+                remoteFrontWatch = false,
+                remoteBt = remoteOn && !remote,
+                remotePhotoPixels = photoPixels(s)
+            )
+        }
         nightAnalysis?.let { Log.i(TAG, "Natt: analys ${it.resolutionInfo?.resolution} bunden, kamera $boundId") }
         assistAnalysis?.let { Log.i(TAG, "Hjälpmedel: analys ${it.resolutionInfo?.resolution} bunden, kamera $boundId") }
         scanAnalysis?.let { Log.i(TAG, "Skanna: ${_state.value.scanKind} analys ${it.resolutionInfo?.resolution} bunden, kamera $boundId") }
@@ -1758,7 +1774,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val icFront = dualFrontCapture
         val rotationNow = targetRotation
         _state.update { it.copy(isCapturing = true, shutterBlink = System.currentTimeMillis()) }
-        if (s.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+        playShutter(s)
         viewModelScope.launch {
             try {
                 val (back, front) = if (icBack != null && icFront != null) {
@@ -1931,7 +1947,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val ic = imageCapture ?: return
         if (st.isCapturing || st.docBusy || _docEdit.value != null) return
         _state.update { it.copy(isCapturing = true, shutterBlink = System.currentTimeMillis()) }
-        if (settings.value.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+        playShutter(settings.value)
         ic.takePicture(Dispatchers.Default.asExecutor(), object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
                 try {
@@ -2173,7 +2189,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         remoteFeed.enabled = false
         runCatching { remoteAnalysis?.clearAnalyzer() }
         remoteAnalysis = null
-        _state.update { it.copy(remoteListening = false, remoteFrontWatch = false, remoteBlink = 0, remoteSpot = null) }
+        _state.update { it.copy(remoteListening = false, remoteFrontWatch = false, remoteBt = false, remoteBlink = 0, remoteSpot = null) }
     }
 
     /** Fotots bildpunkter i valt bildformat (för megapixlarna vid bildrutan). */
@@ -2224,17 +2240,17 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
      * Två blink med tick (som en gammal kamera), sedan bilden med ett mekaniskt slutarljud. [spot] är
      * lampan i den stående helbilden, [spotView] i sökaren (för ringen).
      */
-    private fun startRemoteSequence(spot: IrSpot?, spotView: Pair<Float, Float>?, byShutter: Boolean) {
+    private fun startRemoteSequence(spot: IrSpot?, spotView: Pair<Float, Float>?, byShutter: Boolean, btName: String? = null) {
         val s = settings.value
         val front = _state.value.lensFront
         remoteFeed.detector.pause(Long.MAX_VALUE)
         remoteJob?.cancel()
-        Log.i(TAG, "Fjärr: ${if (byShutter) "avtryckaren" else "fjärrkontrollen"} – blinkar två gånger (${if (front) "skärmen" else "blixtlampan"}, ljud ${if (s.remoteSound) "på" else "av"})")
+        Log.i(TAG, "Fjärr: ${btName ?: if (byShutter) "avtryckaren" else "fjärrkontrollen"} – blinkar två gånger (${if (front) "skärmen" else "blixtlampan"}, slutarljud ${s.shutterSoundMode}, tick ${s.tickSound})")
         remoteJob = viewModelScope.launch {
             try {
                 for (i in 1..2) {
-                    _state.update { it.copy(remoteBlink = i, remoteSpot = spotView, remoteByRemote = !byShutter) }
-                    if (s.remoteSound) remoteSounds.tick()
+                    _state.update { it.copy(remoteBlink = i, remoteSpot = spotView, remoteByRemote = !byShutter, remoteByName = btName) }
+                    playTick(s)
                     remoteLight(true, front)
                     delay(REMOTE_BLINK_ON_MS)
                     remoteLight(false, front)
@@ -2248,7 +2264,6 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                     rotation = targetRotation,
                     front = st.lensFront,
                     mirrorSaved = st.lensFront && s.mirrorFront,
-                    sound = s.remoteSound,
                     irRemoval = s.remoteIrRemoval,
                     startedMs = SystemClock.elapsedRealtime()
                 )
@@ -2271,10 +2286,22 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Slutarljudet: det gamla kameraljudet för fjärrbilder (om det är på), annars det vanliga. */
-    private fun playShutter(s: AppSettings, remote: RemoteShot?) {
-        if (remote != null && remote.sound) remoteSounds.shutter()
-        else if (s.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+    /** Slutarljudet: av, telefonens eller ett eget (Inställningar › Allmänt). Hörs inte med Stör ej. */
+    private fun playShutter(s: AppSettings) {
+        when (s.shutterSoundMode) {
+            SoundChoice.OFF -> Unit
+            SoundChoice.PHONE -> sound.play(MediaActionSound.SHUTTER_CLICK)
+            SoundChoice.CUSTOM -> if (!customSounds.play(CustomSounds.SHUTTER)) sound.play(MediaActionSound.SHUTTER_CLICK)
+        }
+    }
+
+    /** Ett tick före en fjärrbild: av, telefonens (fokusljudet) eller ett eget. */
+    private fun playTick(s: AppSettings) {
+        when (s.tickSound) {
+            SoundChoice.OFF -> Unit
+            SoundChoice.PHONE -> sound.play(MediaActionSound.FOCUS_COMPLETE)
+            SoundChoice.CUSTOM -> if (!customSounds.play(CustomSounds.TICK)) sound.play(MediaActionSound.FOCUS_COMPLETE)
+        }
     }
 
     /**
@@ -2450,6 +2477,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 slowEngine = SlowEngine.NONE,
                 remoteListening = true,
                 remoteFrontWatch = true,
+                remoteBt = false,
                 remotePhotoPixels = photoPixels(s)
             )
         }
@@ -2767,7 +2795,8 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (remoteWanted(st.mode, settings.value) && !st.isCapturing) {
-            startRemoteSequence(null, null, byShutter = true)
+            val bt = BtRemotes.pressed.value?.takeIf { SystemClock.elapsedRealtime() - it.atMs < 800 }?.name
+            startRemoteSequence(null, null, byShutter = true, btName = bt)
             return
         }
         if (st.mode.isVideo) {
@@ -2851,7 +2880,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             var jpegUri: Uri? = null
             var dngUri: Uri? = null
 
-            playShutter(s, remote)
+            playShutter(s)
             _state.update { it.copy(shutterBlink = System.currentTimeMillis()) }
 
             val callback = object : ImageCapture.OnImageSavedCallback {
@@ -2953,7 +2982,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                         put(MediaStore.MediaColumns.RELATIVE_PATH, MediaRepository.RELATIVE_PATH)
                     }
                 ).setMetadata(metadata).build()
-                if (s.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+                playShutter(s)
                 ic.takePicture(options, ContextCompat.getMainExecutor(context), object : ImageCapture.OnImageSavedCallback {
                     override fun onImageSaved(output: ImageCapture.OutputFileResults) {
                         finished.trySend(output.savedUri)
@@ -3018,7 +3047,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val seconds = st.exposureSeconds
         viewModelScope.launch {
             _state.update { it.copy(isCapturing = true, stackProgress = 0f, stackMerging = false, stackFrames = frames) }
-            playShutter(s, remote)
+            playShutter(s)
             val session = StackSession(style, frames, seconds * 1_000_000_000L, stackPool, stackParts) { p ->
                 _state.update { it.copy(stackProgress = p) }
             }
@@ -3175,7 +3204,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             _state.update { it.copy(isCapturing = true, stackProgress = 0f, stackMerging = false, stackFrames = indices.size) }
-            playShutter(s, remote)
+            playShutter(s)
             val session = BracketSession(indices.size)
             var saved: Uri? = null
             try {

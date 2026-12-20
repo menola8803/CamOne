@@ -63,6 +63,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -109,6 +110,7 @@ import se.snc.camera.ui.components.SecondaryButton
 import se.snc.camera.ui.components.StatusPill
 import se.snc.camera.ui.components.Wordmark
 import androidx.compose.material.icons.outlined.CameraAlt
+import se.snc.camera.util.BtRemotes
 import se.snc.camera.util.HardwareKeys
 import se.snc.camera.util.KeyCommand
 import se.snc.camera.util.findActivity
@@ -385,6 +387,9 @@ private fun CameraContent(
     // Fjärrutlösaren: bildrutan visas (och tar nyp och dra) när självutlösaren står på Fjärr
     val remoteMode = settings.timer == TimerOption.REMOTE && state.mode.hasRemote
     val frameShown by rememberUpdatedState(remoteMode && settings.remoteFrame)
+    // Bluetooth-fjärrkontroller: anslutna och senaste trycket
+    val btNames by BtRemotes.names.collectAsState()
+    val btPressed by BtRemotes.pressed.collectAsState()
     var vfHeightPx by remember { mutableIntStateOf(0) }
     val dualLayout = rememberDualLayout()
     val density = LocalDensity.current
@@ -572,7 +577,8 @@ private fun CameraContent(
                 RemoteOverlay(
                     state = state,
                     frameShown = settings.remoteFrame,
-                    topPadding = overlayTop
+                    topPadding = overlayTop,
+                    btNames = btNames
                 )
             }
 
@@ -844,6 +850,14 @@ private fun CameraContent(
                     }
                 }
             }
+
+            // Bluetooth-fjärrkontrollen: namnet medan den är ansluten, "… tog bilden" när den trycks
+            BtBadge(
+                names = btNames,
+                pressed = btPressed,
+                video = state.mode.isVideo,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
 
             // Visar en stund vilken lins som tog över när man zoomar (t.ex. "Tele · 47 mm")
             var showLens by remember { mutableStateOf(false) }

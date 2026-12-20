@@ -47,6 +47,12 @@ enum class TimerOption(val seconds: Int) { OFF(0), S3(3), S5(5), S10(10), REMOTE
 /** Fjärrutlösaren: vilken kamera som ser fjärrkontrollens lampa. */
 enum class RemoteWatch { SAME, FRONT }
 
+/** Fjärrutlösaren: tv-fjärrkontroll (kameran ser lampan) eller Bluetooth-fjärrkontroll (en knapp). */
+enum class RemoteKind { IR, BT }
+
+/** Ett ljud: av, telefonens eget eller en ljudfil som användaren valt. */
+enum class SoundChoice { OFF, PHONE, CUSTOM }
+
 enum class VideoQualityOption(val label: String) { HD("720p"), FHD("1080p"), UHD("4K") }
 
 enum class VolumeKeyAction { SHUTTER, ZOOM, VOLUME }
@@ -68,7 +74,11 @@ data class AppSettings(
     val videoFps: Int = 30,
     val grid: GridOption = GridOption.OFF,
     val levelIndicator: Boolean = true,
-    val shutterSound: Boolean = true,
+    /** Slutarljudet (och tick-ljudet före en fjärrbild); egna ljud ligger i appens filer (CustomSounds). */
+    val shutterSoundMode: SoundChoice = SoundChoice.PHONE,
+    val shutterSoundName: String = "",
+    val tickSound: SoundChoice = SoundChoice.PHONE,
+    val tickSoundName: String = "",
     val haptics: Boolean = true,
     val mirrorFront: Boolean = true,
     val maxQuality: Boolean = true,
@@ -89,9 +99,9 @@ data class AppSettings(
     val watermarkDetails: Boolean = true,
     /** Spara platsen (GPS) i foton och filmer. Av från början – kräver platsbehörighet. */
     val saveLocation: Boolean = false,
-    /** Fjärrutlösaren: kameran som ser fjärrkontrollen, gammalt kameraljud, IR-ljus bort, bildruta. */
+    /** Fjärrutlösaren: IR eller BT, kameran som ser fjärrkontrollen, IR-ljus bort, bildruta. */
+    val remoteKind: RemoteKind = RemoteKind.IR,
     val remoteWatch: RemoteWatch = RemoteWatch.SAME,
-    val remoteSound: Boolean = true,
     val remoteIrRemoval: Boolean = true,
     val remoteFrame: Boolean = true,
     /** Bakkamerans bildstorlek senast frontkameran såg fjärrkontrollen (för sidan Kameror), t.ex. "4096x3072". */
@@ -109,6 +119,9 @@ data class AppSettings(
 ) {
     /** Minst ett Pro-hjälpmedel är på (då kopplas en liten analysbild till sökaren i Pro). */
     val anyAssist get() = histogram || focusPeaking || zebra
+
+    /** Något slutarljud alls (filmens start- och stoppljud följer det). */
+    val shutterSound: Boolean get() = shutterSoundMode != SoundChoice.OFF
 }
 
 private val Context.dataStore by preferencesDataStore(name = "snc_camera_settings")
@@ -127,6 +140,11 @@ class SettingsRepository(private val context: Context) {
         val grid = stringPreferencesKey("grid")
         val level = booleanPreferencesKey("level")
         val shutterSound = booleanPreferencesKey("shutter_sound")
+        val shutterSoundMode = stringPreferencesKey("shutter_sound_mode")
+        val shutterSoundName = stringPreferencesKey("shutter_sound_name")
+        val tickSound = stringPreferencesKey("tick_sound")
+        val tickSoundName = stringPreferencesKey("tick_sound_name")
+        val remoteKind = stringPreferencesKey("remote_kind")
         val haptics = booleanPreferencesKey("haptics")
         val mirrorFront = booleanPreferencesKey("mirror_front")
         val maxQuality = booleanPreferencesKey("max_quality")
@@ -142,7 +160,6 @@ class SettingsRepository(private val context: Context) {
         val watermarkDetails = booleanPreferencesKey("watermark_details")
         val saveLocation = booleanPreferencesKey("save_location")
         val remoteWatch = stringPreferencesKey("remote_watch")
-        val remoteSound = booleanPreferencesKey("remote_sound")
         val remoteIrRemoval = booleanPreferencesKey("remote_ir_removal")
         val remoteFrame = booleanPreferencesKey("remote_frame")
         val remoteFrontSize = stringPreferencesKey("remote_front_size")
@@ -182,7 +199,13 @@ class SettingsRepository(private val context: Context) {
             videoFps = if ((p[K.videoFps] ?: d.videoFps) >= 60) 60 else 30,
             grid = p.enumOr(K.grid, d.grid),
             levelIndicator = p[K.level] ?: d.levelIndicator,
-            shutterSound = p[K.shutterSound] ?: d.shutterSound,
+            // Före 1.17.1 fanns bara på/av (shutter_sound)
+            shutterSoundMode = if (p[K.shutterSoundMode] == null && p[K.shutterSound] == false) SoundChoice.OFF
+            else p.enumOr(K.shutterSoundMode, d.shutterSoundMode),
+            shutterSoundName = p[K.shutterSoundName] ?: d.shutterSoundName,
+            tickSound = p.enumOr(K.tickSound, d.tickSound),
+            tickSoundName = p[K.tickSoundName] ?: d.tickSoundName,
+            remoteKind = p.enumOr(K.remoteKind, d.remoteKind),
             haptics = p[K.haptics] ?: d.haptics,
             mirrorFront = p[K.mirrorFront] ?: d.mirrorFront,
             maxQuality = p[K.maxQuality] ?: d.maxQuality,
@@ -198,7 +221,6 @@ class SettingsRepository(private val context: Context) {
             watermarkDetails = p[K.watermarkDetails] ?: d.watermarkDetails,
             saveLocation = p[K.saveLocation] ?: d.saveLocation,
             remoteWatch = p.enumOr(K.remoteWatch, d.remoteWatch),
-            remoteSound = p[K.remoteSound] ?: d.remoteSound,
             remoteIrRemoval = p[K.remoteIrRemoval] ?: d.remoteIrRemoval,
             remoteFrame = p[K.remoteFrame] ?: d.remoteFrame,
             remoteFrontSize = p[K.remoteFrontSize] ?: d.remoteFrontSize,
@@ -223,7 +245,12 @@ class SettingsRepository(private val context: Context) {
         p[K.videoFps] = s.videoFps
         p[K.grid] = s.grid.name
         p[K.level] = s.levelIndicator
-        p[K.shutterSound] = s.shutterSound
+        p[K.shutterSound] = s.shutterSoundMode != SoundChoice.OFF
+        p[K.shutterSoundMode] = s.shutterSoundMode.name
+        p[K.shutterSoundName] = s.shutterSoundName
+        p[K.tickSound] = s.tickSound.name
+        p[K.tickSoundName] = s.tickSoundName
+        p[K.remoteKind] = s.remoteKind.name
         p[K.haptics] = s.haptics
         p[K.mirrorFront] = s.mirrorFront
         p[K.maxQuality] = s.maxQuality
@@ -239,7 +266,6 @@ class SettingsRepository(private val context: Context) {
         p[K.watermarkDetails] = s.watermarkDetails
         p[K.saveLocation] = s.saveLocation
         p[K.remoteWatch] = s.remoteWatch.name
-        p[K.remoteSound] = s.remoteSound
         p[K.remoteIrRemoval] = s.remoteIrRemoval
         p[K.remoteFrame] = s.remoteFrame
         p[K.remoteFrontSize] = s.remoteFrontSize
