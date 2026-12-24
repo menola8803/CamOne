@@ -100,6 +100,7 @@ import androidx.compose.ui.draw.clip
 import se.snc.camera.data.ThemeOption
 import se.snc.camera.ui.components.PrimaryButton
 import se.snc.camera.data.PhotoFormat
+import se.snc.camera.data.REMOTE_DELAYS
 import se.snc.camera.data.RemoteKind
 import se.snc.camera.data.RemoteWatch
 
@@ -348,6 +349,23 @@ fun SettingsScreen(
                     lineHeight = 18.sp
                 )
             }
+            Spacer(Modifier.height(2.dp))
+            // Väntetid efter ett fjärrtryck: tick varje sekund, de två sista är blinkningarna
+            FieldLabel(stringResource(R.string.setting_remote_delay))
+            ChoiceGrid(
+                options = REMOTE_DELAYS,
+                selected = settings.remoteDelay,
+                label = { if (it == 0) stringResource(R.string.remote_delay_none) else stringResource(R.string.remote_delay_s, it) },
+                onSelect = { v -> update { it.copy(remoteDelay = v) } },
+                columns = 4
+            )
+            Text(
+                stringResource(R.string.setting_remote_delay_desc),
+                color = Ui.Muted,
+                fontFamily = BodyFont,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            )
             Spacer(Modifier.height(2.dp))
             SoundChoiceField(
                 title = stringResource(R.string.setting_tick_sound),

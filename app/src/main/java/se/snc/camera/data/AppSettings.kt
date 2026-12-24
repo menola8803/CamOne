@@ -50,6 +50,9 @@ enum class RemoteWatch { SAME, FRONT }
 /** Fjärrutlösaren: tv-fjärrkontroll (kameran ser lampan) eller Bluetooth-fjärrkontroll (en knapp). */
 enum class RemoteKind { IR, BT }
 
+/** Väntetiderna efter ett fjärrtryck (sekunder). */
+val REMOTE_DELAYS = listOf(0, 3, 5, 10)
+
 /** Ett ljud: av, telefonens eget eller en ljudfil som användaren valt. */
 enum class SoundChoice { OFF, PHONE, CUSTOM }
 
@@ -101,6 +104,8 @@ data class AppSettings(
     val saveLocation: Boolean = false,
     /** Fjärrutlösaren: IR eller BT, kameran som ser fjärrkontrollen, IR-ljus bort, bildruta. */
     val remoteKind: RemoteKind = RemoteKind.IR,
+    /** Väntetid efter ett fjärrtryck innan blinkningarna: 0, 3, 5 eller 10 s. */
+    val remoteDelay: Int = 0,
     val remoteWatch: RemoteWatch = RemoteWatch.SAME,
     val remoteIrRemoval: Boolean = true,
     val remoteFrame: Boolean = true,
@@ -145,6 +150,7 @@ class SettingsRepository(private val context: Context) {
         val tickSound = stringPreferencesKey("tick_sound")
         val tickSoundName = stringPreferencesKey("tick_sound_name")
         val remoteKind = stringPreferencesKey("remote_kind")
+        val remoteDelay = intPreferencesKey("remote_delay")
         val haptics = booleanPreferencesKey("haptics")
         val mirrorFront = booleanPreferencesKey("mirror_front")
         val maxQuality = booleanPreferencesKey("max_quality")
@@ -206,6 +212,7 @@ class SettingsRepository(private val context: Context) {
             tickSound = p.enumOr(K.tickSound, d.tickSound),
             tickSoundName = p[K.tickSoundName] ?: d.tickSoundName,
             remoteKind = p.enumOr(K.remoteKind, d.remoteKind),
+            remoteDelay = (p[K.remoteDelay] ?: d.remoteDelay).takeIf { it in REMOTE_DELAYS } ?: 0,
             haptics = p[K.haptics] ?: d.haptics,
             mirrorFront = p[K.mirrorFront] ?: d.mirrorFront,
             maxQuality = p[K.maxQuality] ?: d.maxQuality,
@@ -251,6 +258,7 @@ class SettingsRepository(private val context: Context) {
         p[K.tickSound] = s.tickSound.name
         p[K.tickSoundName] = s.tickSoundName
         p[K.remoteKind] = s.remoteKind.name
+        p[K.remoteDelay] = s.remoteDelay
         p[K.haptics] = s.haptics
         p[K.mirrorFront] = s.mirrorFront
         p[K.maxQuality] = s.maxQuality

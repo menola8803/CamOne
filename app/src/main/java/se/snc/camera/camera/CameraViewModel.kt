@@ -608,13 +608,15 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         dualBound = false
         dualVideoBound = false
 
-        // Fram och bak samtidigt
-        if (st.mode == CameraMode.DUAL) return bindDual(cp, owner, view, hasFront, hasBack)
-
-        // Fjärrutlösaren med IR: frontkameran ser fjärrkontrollen medan bakkameran fotar (Foto). Går det
-        // inte lyssnar kameran som fotar i stället. Med BT (Bluetooth-knappen) lyssnar ingen kamera.
+        // Fjärrutlösaren: IR (kameran ser lampan) eller BT (Bluetooth-knappen, ingen kamera lyssnar)
         val remoteOn = remoteWanted(st.mode, s)
         val remote = remoteOn && s.remoteKind == RemoteKind.IR
+
+        // Fram och bak samtidigt. Kamerorna kan inte leta efter IR-lampan samtidigt – BT och avtryckaren fungerar.
+        if (st.mode == CameraMode.DUAL) return bindDual(cp, owner, view, hasFront, hasBack).also { remoteWithoutIr(remoteOn, s) }
+
+        // Fjärrutlösaren med IR: frontkameran ser fjärrkontrollen medan bakkameran fotar (Foto). Går det
+        // inte lyssnar kameran som fotar i stället.
         if (remote && s.remoteWatch == RemoteWatch.FRONT && st.mode == CameraMode.PHOTO && !front && hasFront) {
             if (bindRemoteFront(cp, owner, view, s, hasFront, hasBack)) return true
             if (!remoteFrontFailShown) {
@@ -631,7 +633,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             probeSlowMotion(cp)
             slowFps = chooseSlowFps(st.slowFps)
             slowEngine = slowEngineFor(slowFps)
-            if (slowEngine == SlowEngine.CAMERA2) return bindCamera2Slow(cp, slowFps, hasFront, hasBack)
+            if (slowEngine == SlowEngine.CAMERA2) return bindCamera2Slow(cp, slowFps, hasFront, hasBack).also { remoteWithoutIr(remoteOn, s) }
         }
 
         // Ta bort ev. manuella Camera2-värden från förra läget
@@ -711,6 +713,24 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 if (fpsRange != null) videoBuilder.setTargetFrameRate(fpsRange)
                 vc = videoBuilder.build()
                 useCases += vc
+                // Fjärr med IR i Video: en analysbild för lampan i 16:9 som sökaren. Får den inte plats
+                // (t.ex. 4K) binds samma försök utan – BT och avtryckaren fungerar ändå.
+                if (remote && allowRemote) {
+                    ra = ImageAnalysis.Builder()
+                        .setResolutionSelector(
+                            ResolutionSelector.Builder()
+                                .setAspectRatioStrategy(previewAspect)
+                                .setResolutionStrategy(
+                                    ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)
+                                )
+                                .build()
+                        )
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+                        .setTargetRotation(Surface.ROTATION_0)
+                        .build()
+                    useCases += ra
+                }
             } else if (st.mode == CameraMode.SCAN) {
                 // Skanna: en analysbild (QR-kod: 1280 × 960 för små koder, dokument: 640 × 480 för hörnen)
                 // och för dokument även en ImageCapture (sidan tas i full upplösning)
@@ -882,6 +902,15 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 cam
             } catch (e: Exception) {
                 Log.w(TAG, "Bindning misslyckades (extension=$useExtension, stab=$stabilization, 60fps=$highFps, filter=${effect != null})", e)
+                if (ra != null) {
+                    // Fjärrutlösarens analysbild får inte plats: kameran startar utan (avtryckaren och BT fungerar)
+                    allowRemote = false
+                    if (!remoteFailShown) {
+                        remoteFailShown = true
+                        showMessage(R.string.msg_remote_failed)
+                    }
+                    return attempt(useExtension, stabilization, highFps, cameraBase)
+                }
                 if (effect != null) {
                     // Gick det inte med effekten: samma försök utan, så att video alltid fungerar
                     if (effect === timelapseEffect) {
@@ -890,15 +919,6 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                     } else {
                         videoFilterAllowed = false
                         showMessage(R.string.msg_video_filter_failed)
-                    }
-                    return attempt(useExtension, stabilization, highFps, cameraBase)
-                }
-                if (ra != null) {
-                    // Fjärrutlösarens analysbild får inte plats: kameran startar utan (avtryckaren fungerar)
-                    allowRemote = false
-                    if (!remoteFailShown) {
-                        remoteFailShown = true
-                        showMessage(R.string.msg_remote_failed)
                     }
                     return attempt(useExtension, stabilization, highFps, cameraBase)
                 }
@@ -934,7 +954,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 // CameraX klarade det inte: Camera2 om kameran har bildfrekvensen, annars vanlig video
                 slowCameraXBroken = true
-                if (slowEngineFor(slowFps) == SlowEngine.CAMERA2) return bindCamera2Slow(cp, slowFps, hasFront, hasBack)
+                if (slowEngineFor(slowFps) == SlowEngine.CAMERA2) return bindCamera2Slow(cp, slowFps, hasFront, hasBack).also { remoteWithoutIr(remoteOn, s) }
                 showMessage(R.string.msg_slowmo_failed)
             }
         }
@@ -1015,19 +1035,14 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             val source = remoteAnalysis ?: assistAnalysis ?: nightAnalysis
             Log.i(TAG, "Fjärr: lyssnar (analys ${source?.resolutionInfo?.resolution}, kamera $boundId, ${cam.cameraInfo.sensorRotationDegrees}°)")
         }
-        if (remoteOn && !remote) {
-            val bt = when (BtRemotes.state.value) {
-                BtState.OFF -> "Bluetooth är av"
-                BtState.NONE -> "ingen fjärr hittad"
-                BtState.CONNECTED -> BtRemotes.names.value.joinToString()
-            }
-            Log.i(TAG, "Fjärr: Bluetooth ($bt)")
-        }
+        if (remoteOn && !remote) Log.i(TAG, "Fjärr: Bluetooth (${btLabel()})")
+        if (remote && !listening) Log.i(TAG, "Fjärr: IR går inte här – BT och avtryckaren fungerar")
         _state.update {
             it.copy(
-                remoteListening = listening || (remoteOn && !remote),
+                remoteListening = remoteOn,
                 remoteFrontWatch = false,
                 remoteBt = remoteOn && !remote,
+                remoteNoIr = remote && !listening,
                 remotePhotoPixels = photoPixels(s)
             )
         }
@@ -2190,6 +2205,32 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     /** Fjärrutlösaren gäller i fotolägena när självutlösaren står på Fjärr. */
     private fun remoteWanted(mode: CameraMode, s: AppSettings) = s.timer == TimerOption.REMOTE && mode.hasRemote
 
+    /** Bluetooth-läget för loggen. */
+    private fun btLabel(): String = when (BtRemotes.state.value) {
+        BtState.OFF -> "Bluetooth är av"
+        BtState.NONE -> "ingen fjärr hittad"
+        BtState.CONNECTED -> BtRemotes.names.value.joinToString()
+    }
+
+    /** Fjärr där kameran inte kan leta efter IR-lampan (Dubbel, slow motion med Camera2): BT och avtryckaren. */
+    private fun remoteWithoutIr(remoteOn: Boolean, s: AppSettings) {
+        if (!remoteOn) return
+        val ir = s.remoteKind == RemoteKind.IR
+        Log.i(TAG, if (ir) "Fjärr: IR går inte här – BT och avtryckaren fungerar" else "Fjärr: Bluetooth (${btLabel()})")
+        _state.update { it.copy(remoteListening = true, remoteBt = !ir, remoteNoIr = ir, remoteFrontWatch = false) }
+    }
+
+    /** Fjärrtryck under en inspelning: filmen stoppas direkt (utan blink). */
+    private fun remoteStopRecording(by: String) {
+        val st = _state.value
+        Log.i(TAG, "Fjärr: $by – inspelningen stoppas")
+        when {
+            st.mode == CameraMode.DUAL && st.dualVideo -> stopDualRecording()
+            st.mode.isVideo -> stopRecording()
+        }
+        remoteFeed.detector.pause(SystemClock.elapsedRealtime() + REMOTE_COOLDOWN_MS)
+    }
+
     /** Slutar lyssna och avbryter ett pågående blinkande (innan kameran binds om). */
     private fun stopRemote() {
         remoteJob?.cancel()
@@ -2197,7 +2238,12 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         remoteFeed.enabled = false
         runCatching { remoteAnalysis?.clearAnalyzer() }
         remoteAnalysis = null
-        _state.update { it.copy(remoteListening = false, remoteFrontWatch = false, remoteBt = false, remoteBlink = 0, remoteSpot = null) }
+        _state.update {
+            it.copy(
+                remoteListening = false, remoteFrontWatch = false, remoteBt = false, remoteNoIr = false,
+                remoteBlink = 0, remoteCountdown = 0, remoteSpot = null
+            )
+        }
     }
 
     /** Fotots bildpunkter i valt bildformat (för megapixlarna vid bildrutan). */
@@ -2208,12 +2254,12 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Bildrutan: flytta (andel av sökaren) och ändra storlek (nyp). */
     fun moveRemoteFrame(dx: Float, dy: Float) {
-        if (_state.value.remoteBlink > 0) return
+        if (_state.value.remoteBlink > 0 || _state.value.remoteCountdown > 0) return
         _state.update { it.copy(remoteFrame = it.remoteFrame.moved(dx, dy)) }
     }
 
     fun scaleRemoteFrame(factor: Float) {
-        if (_state.value.remoteBlink > 0) return
+        if (_state.value.remoteBlink > 0 || _state.value.remoteCountdown > 0) return
         _state.update { it.copy(remoteFrame = it.remoteFrame.scaled(factor)) }
     }
 
@@ -2228,6 +2274,10 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     /** Lampsökaren såg fjärrkontrollen blinka. */
     private fun onRemoteSpot(spot: IrSpot) {
         val st = _state.value
+        if (st.isRecording && st.remoteListening && remoteWanted(st.mode, settings.value)) {
+            remoteStopRecording("fjärrkontrollen")
+            return
+        }
         if (!st.remoteListening || st.remoteBlink > 0 || st.isCapturing || st.countdown > 0 || st.isRecording) return
         if (remoteJob?.isActive == true || !remoteWanted(st.mode, settings.value)) return
         // Frontkameran som ser: lampan är inte i bakkamerans bild
@@ -2237,10 +2287,12 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Blixtlampan (bakkameran) eller skärmen (frontkameran) tänds eller släcks. */
     private fun remoteLight(on: Boolean, front: Boolean) {
-        if (front) {
+        val st = _state.value
+        if (front || st.mode == CameraMode.DUAL || camera == null) {
             _state.update { it.copy(screenFlash = on) }
-        } else if (_state.value.hasFlashUnit) {
-            runCatching { camera?.cameraControl?.enableTorch(on) }
+        } else if (st.hasFlashUnit) {
+            // Lyser lampan redan (lampknappen i Video) blinkar den släckt i stället
+            runCatching { camera?.cameraControl?.enableTorch(if (st.torchOn) !on else on) }
         }
     }
 
@@ -2251,13 +2303,38 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     private fun startRemoteSequence(spot: IrSpot?, spotView: Pair<Float, Float>?, byShutter: Boolean, btName: String? = null) {
         val s = settings.value
         val front = _state.value.lensFront
+        val mode = _state.value.mode
         remoteFeed.detector.pause(Long.MAX_VALUE)
         remoteJob?.cancel()
-        Log.i(TAG, "Fjärr: ${btName ?: if (byShutter) "avtryckaren" else "fjärrkontrollen"} – blinkar två gånger (${if (front) "skärmen" else "blixtlampan"}, slutarljud ${s.shutterSoundMode}, tick ${s.tickSound})")
+        val light = if (front || mode == CameraMode.DUAL) "skärmen" else "blixtlampan"
+        val wait = s.remoteDelay.takeIf { it >= 3 } ?: 0
+        Log.i(
+            TAG,
+            "Fjärr: ${btName ?: if (byShutter) "avtryckaren" else "fjärrkontrollen"} – " +
+                (if (wait > 0) "väntar $wait s, sedan " else "") +
+                "blinkar två gånger ($light, slutarljud ${s.shutterSoundMode}, tick ${s.tickSound})"
+        )
         remoteJob = viewModelScope.launch {
             try {
+                // Väntetiden: ett tick varje sekund; de två sista sekunderna är blinkningarna
+                if (wait > 0) {
+                    for (sec in wait downTo 3) {
+                        _state.update {
+                            it.copy(remoteCountdown = sec, remoteSpot = spotView, remoteByRemote = !byShutter, remoteByName = btName)
+                        }
+                        playTick(s)
+                        delay(1000)
+                    }
+                    _state.update { it.copy(remoteCountdown = 0) }
+                }
                 for (i in 1..2) {
-                    _state.update { it.copy(remoteBlink = i, remoteSpot = spotView, remoteByRemote = !byShutter, remoteByName = btName) }
+                    // Med väntetid fortsätter den stora nedräkningen (2, 1) under blinkningarna
+                    _state.update {
+                        it.copy(
+                            remoteBlink = i, remoteCountdown = if (wait > 0) 3 - i else 0,
+                            remoteSpot = spotView, remoteByRemote = !byShutter, remoteByName = btName
+                        )
+                    }
                     playTick(s)
                     remoteLight(true, front)
                     delay(REMOTE_BLINK_ON_MS)
@@ -2265,7 +2342,26 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                     delay(if (i == 1) REMOTE_BLINK_GAP_MS else REMOTE_SETTLE_MS)
                 }
                 val st = _state.value
-                val frame = if (s.remoteFrame) st.remoteFrame.takeIf { it.scale < 0.999f } else null
+                // Video och Dubbel: filmen startar eller dubbelbilden tas
+                if (st.mode.isVideo || st.mode == CameraMode.DUAL) {
+                    _state.update { it.copy(remoteBlink = 0, remoteCountdown = 0) }
+                    when {
+                        st.mode.isVideo -> {
+                            Log.i(TAG, "Fjärr: inspelningen startar")
+                            startRecording()
+                        }
+                        st.dualVideo -> {
+                            Log.i(TAG, "Fjärr: dubbelvideon startar")
+                            startDualRecording()
+                        }
+                        else -> {
+                            Log.i(TAG, "Fjärr: dubbelbilden tas")
+                            takeDualShot()
+                        }
+                    }
+                    return@launch
+                }
+                val frame = if (s.remoteFrame && st.mode.hasRemoteFrame) st.remoteFrame.takeIf { it.scale < 0.999f } else null
                 val shot = RemoteShot(
                     spot = spot,
                     frame = frame,
@@ -2275,7 +2371,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                     irRemoval = s.remoteIrRemoval,
                     startedMs = SystemClock.elapsedRealtime()
                 )
-                _state.update { it.copy(remoteBlink = 0) }
+                _state.update { it.copy(remoteBlink = 0, remoteCountdown = 0) }
                 Log.i(
                     TAG,
                     "Fjärr: bilden tas, bildruta ${frame?.let { "${Math.round(it.scale * 100)} % vid ${"%.2f".format(Locale.ROOT, it.cx)}, ${"%.2f".format(Locale.ROOT, it.cy)}" } ?: "av"}"
@@ -2287,7 +2383,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } finally {
                 remoteLight(false, front)
-                _state.update { it.copy(remoteBlink = 0, remoteSpot = null) }
+                _state.update { it.copy(remoteBlink = 0, remoteCountdown = 0, remoteSpot = null) }
                 // En stund innan nästa knapptryck räknas
                 remoteFeed.detector.pause(SystemClock.elapsedRealtime() + REMOTE_COOLDOWN_MS)
             }
@@ -2802,7 +2898,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             cancelRemote()
             return
         }
-        if (remoteWanted(st.mode, settings.value) && !st.isCapturing) {
+        if (remoteWanted(st.mode, settings.value) && !st.isCapturing && !st.isRecording) {
             val bt = BtRemotes.pressed.value?.takeIf { SystemClock.elapsedRealtime() - it.atMs < 800 }?.name
             startRemoteSequence(null, null, byShutter = true, btName = bt)
             return

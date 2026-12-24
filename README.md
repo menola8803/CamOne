@@ -26,7 +26,7 @@ där man trycker på texten för att markera, kopiera eller dela den.
 - Video 720p / 1080p / 4K i **30 eller 60 fps**, med paus, ficklampa och stabilisering
 - **Slow motion** (120/240/480 fps, spelas upp 4–16× långsammare) och **tidsförlopp** (0,5–5 s mellan bilderna)
 - **Panorama**: svep åt sidan med telefonen stående – guldlinje och prick visar lutningen, bilderna sys ihop i telefonen
-- **Fjärrutlösare** (Fjärr i självutlösarknappen): en tv-fjärrkontroll (IR) eller Bluetooth-fjärrkontroll (BT) tar bilden – kameran
+- **Fjärrutlösare** (Fjärr i självutlösarknappen, i foto, Video och Dubbel): en tv-fjärrkontroll (IR) eller Bluetooth-fjärrkontroll (BT) tar bilden – kameran
   blinkar två gånger med tick, tick och slutarljud; BT-läget syns i självutlösarknappen; bildruta med nyp och dra;
   IR-lampan suddas bort ur bilden
 - **Slutarljud**: Av, Telefonens eller Eget ljud (valfri ljudfil, tystnad bortklippt, högst 2 s) – tyst när Stör ej är på

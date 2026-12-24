@@ -1,5 +1,5 @@
 {
-  "version": "1.17.2",
+  "version": "1.18.0",
   "sv": [
     {
       "title": "Kameran",
@@ -60,10 +60,12 @@
     {
       "title": "Fjärrutlösare",
       "items": [
-        "Ta bilden med en tv-fjärrkontroll (IR) eller en Bluetooth-fjärrkontroll (BT). Välj vilken under Inställningar › Fjärrutlösare. Tryck sedan på självutlösarknappen tills den visar en fjärrkontroll (IR) eller Bluetooth-tecknet (BT) (Av → 3 s → 5 s → 10 s → Fjärr). Fjärr finns i Foto, Porträtt, Natt och Pro.",
+        "Ta bilden med en tv-fjärrkontroll (IR) eller en Bluetooth-fjärrkontroll (BT). Välj vilken under Inställningar › Fjärrutlösare. Tryck sedan på självutlösarknappen tills den visar en fjärrkontroll (IR) eller Bluetooth-tecknet (BT) (Av → 3 s → 5 s → 10 s → Fjärr). Fjärr finns i Foto, Porträtt, Natt, Pro, Video och Dubbel.",
         "IR: rikta fjärrkontrollen mot kameran och tryck på valfri knapp. Kameran ser fjärrkontrollens lampa var som helst i bilden.",
         "BT: para ihop fjärrkontrollen i telefonens Bluetooth-inställningar och tryck på dess knapp. Kameran letar då inte efter IR-ljus. Med Fjärr valt visar självutlösarknappen Bluetooth-tecknet: i guld när en fjärrkontroll är ansluten, grått när Bluetooth är av eller ingen fjärrkontroll hittas. Under Inställningar › Fjärrutlösare står fjärrkontrollens namn, det som syns i Bluetooth-inställningarna, och när den trycks står namnet överst medan kameran blinkar. Telefonens egna knappenheter och hörlurar räknas inte. Bluetooth-fjärrkontrollens knapp fungerar som avtryckaren även när självutlösaren står på Av.",
         "Kameran blinkar två gånger innan bilden tas: blixtlampan med bakkameran, skärmen med frontkameran. Varje blink ger ett tick och bilden ger slutarljudet. Avtryckaren och volymknapparna gör samma sak. Tryck på skärmen eller avtryckaren för att avbryta. Efter en bild väntar fjärrutlösaren 3 sekunder.",
+        "Video och Dubbel: efter blinkningarna startar filmen (eller tas dubbelbilden), och nästa tryck på fjärrkontrollen, avtryckaren eller volymknappen stoppar filmen direkt. I Dubbel och i slow motion kan kameran inte leta efter IR-lampan – där fungerar Bluetooth-fjärren och avtryckaren. I 4K kan IR utebli om telefonen inte klarar den extra bildströmmen; appen säger det då. Bildrutan och IR-borttagningen gäller bara foton.",
+        "Väntetid efter tryck (Inställningar › Fjärrutlösare): Ingen, 3, 5 eller 10 s. Efter trycket räknar kameran ned med en stor siffra och ett tick varje sekund; de två sista sekunderna är blinkningarna. Tryck på skärmen eller avtryckaren för att avbryta.",
         "Bildrutan: en ruta med guldhörn bestämmer vad som kommer med i bilden. Nyp för att göra den större eller mindre och dra med ett finger för att flytta den. Det som ligger utanför blir mörkare och skärs bort. Vid rutan står hur stor bilden blir, till exempel 75 % · 7,1 MP. Kameran zoomar inte. Knapparna .6, 1, 2 och 5 väljer fortfarande objektiv.",
         "IR: syns fjärrkontrollens lampa i bilden (om du håller in knappen) suddas den bort direkt. Prova först att kameran ser fjärrkontrollen: rikta den mot kameran och tryck. En lila eller vit prick ska blinka i sökaren. Det går bäst på några meters håll och inte rakt mot en stark lampa.",
         "IR: under Inställningar › Fjärrutlösare väljer du också vilken kamera som ser fjärrkontrollen. Samma som fotar är förval. Frontkameran: du riktar fjärrkontrollen mot skärmsidan medan bakkameran tar bilden (Foto, vanligt foto utan HDR). Båda kamerorna är då igång samtidigt och bilderna kan bli mindre – storleken står på sidan Kameror.",
@@ -131,7 +133,7 @@
       "items": [
         "Språk (Svenska eller English) och tema (Mörk eller Beige). Kameran, bildvisaren och redigeraren är alltid mörka.",
         "Foto, Video, Sökare och Allmänt: bildformat, filformat, kvalitet, Ultra HDR, stabilisering, ljud, rutnät, vattenpass, slutarljud, vibration och volymknappar.",
-        "Fjärrutlösare: IR eller BT, vilken kamera som ser fjärrkontrollen (IR), tick före bilden, borttagning av IR-ljus och bildrutan. Allmänt: slutarljud (Av, Telefonens eller Eget ljud).",
+        "Fjärrutlösare: IR eller BT, vilken kamera som ser fjärrkontrollen (IR), väntetid efter tryck, tick före bilden, borttagning av IR-ljus och bildrutan. Allmänt: slutarljud (Av, Telefonens eller Eget ljud).",
         "Vattenstämpel (Foto, av från början): din text i nedre vänstra hörnet på foton, med en tunn guldlinje – och om du vill brännvidd, bländare, slutartid, ISO och datum på raden under. Förhandsvisningen visar hur den blir, och i sökaren syns den där den hamnar på bilden. Filmer och RAW-filer får ingen vattenstämpel.",
         "Spara plats (Allmänt, av från början): när du slår på den frågar telefonen om platsbehörighet. Därefter sparas GPS-positionen i foton och filmer. Appen lyssnar bara på platsen medan kameran är öppen och använder Androids egna platstjänster.",
         "Kameror visar vad telefonen ger appen tillgång till: varje lins, bildfrekvens, slow motion (och vilka val appen erbjuder), vilket kamerapar Dubbel använder, kodaren för dubbelvideo, platstjänster, RAW, 1440p-video, Ultra HDR, HDR-video och dolda högupplösta inställningar. Rapporten kan kopieras eller delas."
@@ -214,10 +216,12 @@
     {
       "title": "Remote shutter",
       "items": [
-        "Take the photo with a TV remote (IR) or a Bluetooth remote (BT). Choose which under Settings › Remote shutter. Then tap the timer button until it shows a remote (IR) or the Bluetooth sign (BT) (Off → 3 s → 5 s → 10 s → Remote). Remote is available in Photo, Portrait, Night and Pro.",
+        "Take the photo with a TV remote (IR) or a Bluetooth remote (BT). Choose which under Settings › Remote shutter. Then tap the timer button until it shows a remote (IR) or the Bluetooth sign (BT) (Off → 3 s → 5 s → 10 s → Remote). Remote is available in Photo, Portrait, Night, Pro, Video and Dual.",
         "IR: point the remote at the camera and press any button. The camera sees the remote's lamp anywhere in the picture.",
         "BT: pair the remote in the phone's Bluetooth settings and press its button. The camera then doesn't look for IR light. With Remote chosen, the timer button shows the Bluetooth sign: gold when a remote is connected, grey when Bluetooth is off or no remote is found. Settings › Remote shutter shows the remote's name, as shown in the Bluetooth settings, and when it is pressed the name shows at the top while the camera blinks. The phone's own button devices and headphones don't count. The Bluetooth remote's button works like the shutter button also when the timer is Off.",
         "The camera blinks twice before the photo: the flash with the back camera, the screen with the front camera. Each blink gives a tick and the photo gives the shutter sound. The shutter button and the volume keys do the same. Tap the screen or the shutter button to cancel. After a photo the remote shutter waits 3 seconds.",
+        "Video and Dual: after the blinks the recording starts (or the dual photo is taken), and the next press on the remote, the shutter button or the volume key stops the recording straight away. In Dual and in slow motion the camera can't look for the IR lamp – there the Bluetooth remote and the shutter button work. In 4K, IR may not be available if the phone can't handle the extra image stream; the app says so. The photo frame and the IR light removal only apply to photos.",
+        "Wait after a press (Settings › Remote shutter): None, 3, 5 or 10 s. After the press the camera counts down with a big number and a tick every second; the last two seconds are the blinks. Tap the screen or the shutter button to cancel.",
         "The photo frame: a frame with gold corners decides what is in the photo. Pinch to make it bigger or smaller and drag with one finger to move it. Everything outside is darkened and cut away. Next to the frame you see how big the photo will be, for example 75 % · 7.1 MP. The camera doesn't zoom. The .6, 1, 2 and 5 buttons still choose the lens.",
         "IR: if the remote's lamp shows in the photo (when you hold the button down), it is blurred away straight away. First check that the camera sees the remote: point it at the camera and press. A purple or white dot should blink in the viewfinder. It works best from a few metres and not straight into a bright lamp.",
         "IR: under Settings › Remote shutter you also choose which camera sees the remote. Same as the photo is the default. Front camera: you point the remote at the screen side while the back camera takes the photo (Photo, a normal photo without HDR). Both cameras then run at once and the photos can be smaller – the size is shown on the Cameras page.",
@@ -285,7 +289,7 @@
       "items": [
         "Language (Svenska or English) and theme (Dark or Beige). The camera, viewer and editor are always dark.",
         "Photo, Video, Viewfinder and General: aspect ratio, file format, quality, Ultra HDR, stabilization, sound, grid, level, shutter sound, vibration and volume keys.",
-        "Remote shutter: IR or BT, which camera sees the remote (IR), tick before the photo, IR light removal and the photo frame. General: shutter sound (Off, Phone's or Own sound).",
+        "Remote shutter: IR or BT, which camera sees the remote (IR), wait after a press, tick before the photo, IR light removal and the photo frame. General: shutter sound (Off, Phone's or Own sound).",
         "Watermark (Photo, off from the start): your text in the bottom-left corner of photos, with a thin gold line – and if you like, focal length, aperture, shutter speed, ISO and date on the line below. The preview shows how it looks, and the viewfinder shows it where it lands on the photo. Videos and RAW files get no watermark.",
         "Save location (General, off from the start): when you turn it on, the phone asks for location permission. After that the GPS position is saved in photos and videos. The app only listens for the location while the camera is open and uses Android's own location services.",
         "Cameras shows what the phone gives the app access to: each lens, frame rates, slow motion (and the choices the app offers), the camera pair Dual uses, the dual video encoder, location services, RAW, 1440p video, Ultra HDR, HDR video and hidden high-resolution settings. The report can be copied or shared."

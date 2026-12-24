@@ -118,13 +118,25 @@ fun RemoteOverlay(
         // Uppmaningen överst (eller blinket som pågår)
         val title: String
         val text: String
-        if (state.remoteBlink > 0) {
+        val video = state.mode.isVideo || (state.mode == CameraMode.DUAL && state.dualVideo)
+        if (state.remoteBlink > 0 || state.remoteCountdown > 0) {
             title = state.remoteByName
-                ?: stringResource(if (state.remoteByRemote) R.string.remote_detected else R.string.remote_by_shutter)
-            text = stringResource(R.string.remote_blink, state.remoteBlink)
+                ?: stringResource(
+                    when {
+                        state.remoteByRemote -> R.string.remote_detected
+                        video -> R.string.remote_by_shutter_video
+                        else -> R.string.remote_by_shutter
+                    }
+                )
+            text = if (state.remoteBlink > 0) {
+                stringResource(R.string.remote_blink, state.remoteBlink)
+            } else {
+                stringResource(if (video) R.string.remote_countdown_video else R.string.remote_countdown, state.remoteCountdown)
+            }
         } else {
             title = stringResource(R.string.remote_on)
             text = when {
+                state.remoteNoIr -> stringResource(R.string.remote_hint_no_ir)
                 state.remoteBt && btState == BtState.CONNECTED && btNames.isNotEmpty() ->
                     stringResource(R.string.remote_hint_bt, btNames.joinToString())
                 state.remoteBt && btState == BtState.OFF -> stringResource(R.string.remote_hint_bt_off)
@@ -141,7 +153,7 @@ fun RemoteOverlay(
                 .widthIn(max = 360.dp)
                 .clip(shape)
                 .background(GlassStrong)
-                .border(1.dp, if (state.remoteBlink > 0) Usb.Gold else GlassLine, shape)
+                .border(1.dp, if (state.remoteBlink > 0 || state.remoteCountdown > 0) Usb.Gold else GlassLine, shape)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top

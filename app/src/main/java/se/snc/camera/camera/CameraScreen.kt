@@ -393,7 +393,8 @@ private fun CameraContent(
     val focusActive by rememberUpdatedState(focusPos != null)
     // Fjärrutlösaren: bildrutan visas (och tar nyp och dra) när självutlösaren står på Fjärr
     val remoteMode = settings.timer == TimerOption.REMOTE && state.mode.hasRemote
-    val frameShown by rememberUpdatedState(remoteMode && settings.remoteFrame)
+    // Bildrutan bara för vanliga foton (inte Video och Dubbel)
+    val frameShown by rememberUpdatedState(remoteMode && settings.remoteFrame && state.mode.hasRemoteFrame)
     // Bluetooth-fjärrkontroller: anslutna, och om Bluetooth är på (symbolen i självutlösarknappen)
     val btNames by BtRemotes.names.collectAsState()
     val btState by BtRemotes.state.collectAsState()
@@ -521,8 +522,8 @@ private fun CameraContent(
                             }
                             if (!pinch && !evDragging && !frameDrag) {
                                 val st = currentState
-                                if (st.remoteBlink > 0 && abs(dx) < slop && abs(dy) < slop) {
-                                    // Ett tryck under blinkandet avbryter fjärrbilden
+                                if ((st.remoteBlink > 0 || st.remoteCountdown > 0) && abs(dx) < slop && abs(dy) < slop) {
+                                    // Ett tryck under väntetiden eller blinkandet avbryter fjärrbilden
                                     viewModel.cancelRemote()
                                 } else if (abs(dx) > swipeThreshold && abs(dx) > abs(dy) * 1.2f) {
                                     if (!st.isRecording && st.countdown == 0) {
@@ -577,13 +578,13 @@ private fun CameraContent(
                 rotation = iconRotation
             )
 
-            CountdownOverlay(state.countdown, iconRotation)
+            CountdownOverlay(maxOf(state.countdown, state.remoteCountdown), iconRotation)
 
-            // Fjärrutlösaren: bildrutan, uppmaningen och blinken
-            if (remoteMode && !dual) {
+            // Fjärrutlösaren: bildrutan, uppmaningen, väntetiden och blinken (inte under en inspelning)
+            if (remoteMode && !state.isRecording) {
                 RemoteOverlay(
                     state = state,
-                    frameShown = settings.remoteFrame,
+                    frameShown = settings.remoteFrame && state.mode.hasRemoteFrame,
                     topPadding = overlayTop,
                     btNames = btNames,
                     btState = btState

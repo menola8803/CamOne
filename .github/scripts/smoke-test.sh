@@ -347,6 +347,26 @@ after=$(count '\.mp4')
 check "Video spelas in och sparas ($before → $after)" [ "$after" -gt "$before" ]
 tap --desc "Frame rate"
 sleep 4
+# Fjärr i Video (1.18.0): Av → 3 → 5 → 10 → Fjärr. Volymknappen gör samma sak som fjärrkontrollen:
+# två blink, sedan startar filmen; nästa tryck stoppar den direkt.
+tap --desc "Timer"; tap --desc "Timer"; tap --desc "Timer"; tap --desc "Timer"
+sleep 5
+shot 14b-video-fjarr
+check "Fjärr i Video visar uppmaningen" sh -c "$UI exists --contains 'Point the remote at the camera' --timeout 8 || $UI exists --contains 'look for the IR lamp here' --timeout 2"
+log "  $(adb logcat -d -s SncCamera:V 2>/dev/null | grep -oE 'Fjärr: (lyssnar.*|IR går inte här.*)' | tail -1 | cut -c1-160)"
+before=$(count '\.mp4')
+key KEYCODE_VOLUME_UP
+sleep 6
+shot 14c-video-fjarr-spelar-in
+check "Fjärr i Video: blinkar och startar filmen" sh -c "adb logcat -d -s SncCamera:V 2>/dev/null | grep -q 'Fjärr: inspelningen startar'"
+key KEYCODE_VOLUME_UP
+sleep 6
+after=$(count '\.mp4')
+check "Fjärrfilmen stoppas och sparas ($before → $after)" [ "$after" -gt "$before" ]
+check "Appen lever efter fjärrfilmen" alive
+# Fjärr → Av
+tap --desc "Timer"
+sleep 3
 
 step "Natt (flera bilder läggs ihop), Ljusspår, Silkesvatten, Pro och Porträtt"
 tap --text "NIGHT"
@@ -991,7 +1011,7 @@ W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1); H=$(a
 adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 400; sleep 1
 shot 21b-installningar-mitten
 check "Inställningar har Fjärrutlösare (kamera som ser fjärrkontrollen)" $UI exists --text "Camera that sees the remote" --scroll --timeout 25
-check "Fjärrutlösare: IR eller BT, tick före bilden och bildruta" sh -c "$UI exists --text 'BT (Bluetooth)' --scroll --timeout 10 && $UI exists --text 'Tick before the photo' --scroll --timeout 10 && $UI exists --text 'Photo frame' --scroll --timeout 10"
+check "Fjärrutlösare: IR eller BT, väntetid, tick före bilden och bildruta" sh -c "$UI exists --text 'BT (Bluetooth)' --scroll --timeout 10 && $UI exists --text 'Wait after a press' --scroll --timeout 10 && $UI exists --text 'Tick before the photo' --scroll --timeout 10 && $UI exists --text 'Photo frame' --scroll --timeout 10"
 shot 21b2-installningar-fjarr
 $UI tap --text "BT (Bluetooth)" --scroll --timeout 40 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte BT (Bluetooth)"
 sleep 2
@@ -1043,6 +1063,29 @@ check "Temat Mörk gör dem mörka igen" [ "${tr:-255}" -le 60 ]
 key KEYCODE_BACK
 sleep 4
 check "Kameran är mörk även efter temabytet" $UI exists --desc "Switch camera"
+
+step "Fjärr med väntetid 3 s (1.18.0)"
+tap --desc "Settings"; sleep 3
+$UI tap --text "3 s" --below "Wait after a press" --scroll --timeout 30 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte väntetiden 3 s"
+sleep 1
+shot 22d-vantetid
+key KEYCODE_BACK; sleep 4
+tap --text "PHOTO"; sleep 3
+tap --desc "Timer"; tap --desc "Timer"; tap --desc "Timer"; tap --desc "Timer"
+sleep 5
+before=$(count '\.jpg')
+key KEYCODE_VOLUME_UP
+sleep 1.2
+shot 22e-vantetid-nedrakning
+after=$before
+for w in $(seq 1 15); do sleep 1; after=$(count '\.jpg'); [ "$after" -gt "$before" ] && break; done
+check "Fjärrbilden tas efter väntetiden ($before → $after)" [ "$after" -gt "$before" ]
+check "Loggen visar väntetiden" sh -c "adb logcat -d -s SncCamera:V 2>/dev/null | grep -q 'väntar 3 s, sedan blinkar'"
+tap --desc "Timer"; sleep 3
+tap --desc "Settings"; sleep 3
+$UI tap --text "None" --below "Wait after a press" --scroll --timeout 30 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte väntetiden Ingen"
+sleep 1
+key KEYCODE_BACK; sleep 4
 
 step "Filformat (PNG, HEIF, RAW)"
 # Väljer filformat i Inställningar › Foto och går tillbaka till kameran

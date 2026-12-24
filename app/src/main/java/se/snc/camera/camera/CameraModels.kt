@@ -22,8 +22,11 @@ enum class CameraMode(@StringRes val label: Int) {
 
     val isVideo get() = this == VIDEO
 
-    /** Fjärrutlösaren (Fjärr i självutlösarknappen) finns i fotolägena. */
-    val hasRemote get() = this == PHOTO || this == PORTRAIT || this == NIGHT || this == PRO
+    /** Fjärrutlösaren (Fjärr i självutlösarknappen): fotolägena, Video och Dubbel. */
+    val hasRemote get() = this == PHOTO || this == PORTRAIT || this == NIGHT || this == PRO || this == VIDEO || this == DUAL
+
+    /** Bildrutan och IR-borttagningen gäller bara vanliga foton. */
+    val hasRemoteFrame get() = this == PHOTO || this == PORTRAIT || this == NIGHT || this == PRO
 }
 
 /** Läget Skanna: QR- och streckkoder, eller dokument som blir en PDF. */
@@ -190,6 +193,10 @@ data class CameraUiState(
     val remoteByName: String? = null,
     /** Fjärr med Bluetooth-fjärrkontroll (ingen kamera lyssnar efter IR-ljus). */
     val remoteBt: Boolean = false,
+    /** Fjärr med IR, men kameran kan inte leta efter lampan här (t.ex. Dubbel, slow motion) – BT och avtryckaren fungerar. */
+    val remoteNoIr: Boolean = false,
+    /** Väntetiden efter ett fjärrtryck: sekunder kvar innan blinkningarna (0 = ingen). */
+    val remoteCountdown: Int = 0,
     /** Var lampan syntes, i sökaren (0–1), eller null. */
     val remoteSpot: Pair<Float, Float>? = null,
     /** Bildrutan som bestämmer vad som kommer med i bilden. */

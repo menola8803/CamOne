@@ -2,6 +2,12 @@
 
 Varje version beskrivs här och under **Releases** på GitHub. Punktlistan för versionen visas också i appen under **Inställningar → Uppdateringar** när en ny version finns.
 
+## Version 1.18.0 – 2026-12-24
+
+- Fjärr i Video och Dubbel: efter två blink startar filmen (eller tas dubbelbilden), och nästa tryck på fjärrkontrollen, avtryckaren eller volymknappen stoppar filmen direkt. IR fungerar i vanlig video där telefonen klarar en extra bildström; i Dubbel och slow motion fungerar Bluetooth-fjärren och avtryckaren.
+- Väntetid efter tryck (Inställningar › Fjärrutlösare): Ingen, 3, 5 eller 10 s – en stor nedräkning med ett tick varje sekund, de två sista sekunderna är blinkningarna.
+- Lyser lampan redan i Video blinkar den släckt i stället, och den lyser kvar efteråt.
+
 ## Version 1.17.2 – 2026-12-24
 
 - Fjärrutlösaren: symbolen i självutlösarknappen visar fjärrens läge när Fjärr är valt – fjärrkontrollen för IR, och för BT Bluetooth-tecknet i guld (ansluten) eller grått (Bluetooth av, eller ingen fjärr hittad). Märket under sökaren är borttaget.
