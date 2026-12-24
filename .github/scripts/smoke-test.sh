@@ -993,15 +993,16 @@ shot 21b-installningar-mitten
 check "Inställningar har Fjärrutlösare (kamera som ser fjärrkontrollen)" $UI exists --text "Camera that sees the remote" --scroll --timeout 25
 check "Fjärrutlösare: IR eller BT, tick före bilden och bildruta" sh -c "$UI exists --text 'BT (Bluetooth)' --scroll --timeout 10 && $UI exists --text 'Tick before the photo' --scroll --timeout 10 && $UI exists --text 'Photo frame' --scroll --timeout 10"
 shot 21b2-installningar-fjarr
-$UI tap --text "BT (Bluetooth)" --scroll --timeout 10 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte BT (Bluetooth)"
+$UI tap --text "BT (Bluetooth)" --scroll --timeout 40 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte BT (Bluetooth)"
 sleep 2
 shot 21b3-installningar-bt
-check "BT: visar att Bluetooth är av eller att ingen fjärr hittas" sh -c "$UI exists --contains 'Bluetooth is off' --scroll --timeout 10 || $UI exists --contains 'No Bluetooth remote found' --scroll --timeout 10"
+check "BT: visar att Bluetooth är av eller att ingen fjärr hittas" sh -c "$UI exists --contains 'Bluetooth is off' --timeout 4 || $UI exists --contains 'No Bluetooth remote found' --timeout 4 || $UI exists --contains 'Bluetooth is off' --scroll --timeout 40 || $UI exists --contains 'No Bluetooth remote found' --scroll --timeout 40"
 log "  $(adb logcat -d -s SncCamera:V 2>/dev/null | grep -o 'Bluetooth: [^,]*' | tail -1)"
 check "BT: valet av kamera som ser fjärrkontrollen är dolt" bash -c "! $UI exists --text 'Camera that sees the remote' --timeout 2"
-$UI tap --text "IR (TV remote)" --scroll --timeout 10 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte IR (TV remote)"
+# Valen ligger direkt ovanför statusraden; sökningen kan behöva rulla till botten och vända
+$UI tap --text "IR (TV remote)" --scroll --timeout 40 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte IR (TV remote)"
 sleep 2
-check "IR: valet av kamera som ser fjärrkontrollen syns igen" $UI exists --text "Camera that sees the remote" --scroll --timeout 10
+check "IR: valet av kamera som ser fjärrkontrollen syns igen" $UI exists --text "Camera that sees the remote" --scroll --timeout 40
 check "Allmänt: slutarljud med Av, Telefonens och Eget ljud" sh -c "$UI exists --text 'Shutter sound' --scroll --timeout 15 && $UI exists --text 'Own sound' --scroll --timeout 10"
 shot 21b4-installningar-slutarljud
 tap --text "Rule of thirds" --scroll
