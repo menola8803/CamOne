@@ -196,6 +196,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Bluetooth kan ha slagits på eller av medan appen låg i bakgrunden
+        BtRemotes.refresh()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)

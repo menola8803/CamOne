@@ -454,6 +454,10 @@
     <string name="viewer_restored">Restored</string>
     <string name="viewer_no_favorites">No favorites yet – tap the heart on a photo or video</string>
     <string name="viewer_trash_empty">The trash is empty</string>
+    <string name="viewer_trash_title">Move to trash?</string>
+    <string name="viewer_trash_text">The photo can be restored from Trash for 30 days.</string>
+    <string name="viewer_trash_text_video">The video can be restored from Trash for 30 days.</string>
+    <string name="viewer_trash_confirm">Move</string>
     <string name="viewer_delete_title">Delete for good?</string>
     <string name="viewer_delete_confirm">Delete for good</string>
     <string name="viewer_op_failed">The file couldn\'t be changed</string>
@@ -517,12 +521,13 @@
     <string name="remote_kind_ir">IR (TV remote)</string>
     <string name="remote_kind_bt">BT (Bluetooth)</string>
     <string name="remote_bt_connected">Connected: %1$s. The camera doesn\'t look for IR light.</string>
-    <string name="remote_bt_none">No Bluetooth remote connected. Pair it in the phone\'s Bluetooth settings.</string>
+    <string name="remote_bt_none">No Bluetooth remote found. Pair it in the phone\'s Bluetooth settings.</string>
     <string name="remote_hint_bt">Press %1$s</string>
-    <string name="remote_hint_bt_none">No Bluetooth remote connected – the shutter button works</string>
-    <string name="bt_took_photo">%1$s took the photo</string>
-    <string name="bt_pressed">%1$s pressed</string>
-    <string name="cd_bt_remote">Bluetooth remote: %1$s</string>
+    <string name="remote_bt_off">Bluetooth is off. Turn it on to use a Bluetooth remote.</string>
+    <string name="remote_bt_off_short">Bluetooth is off</string>
+    <string name="remote_bt_none_short">No Bluetooth remote found</string>
+    <string name="remote_hint_bt_off">Bluetooth is off – the shutter button works</string>
+    <string name="remote_hint_bt_none">No Bluetooth remote found – the shutter button works</string>
     <!-- Fjärrutlösare -->
     <string name="remote_on">Remote shutter on</string>
     <string name="remote_hint">Point the remote at the camera and press any button</string>

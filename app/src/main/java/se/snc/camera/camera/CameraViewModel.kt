@@ -87,6 +87,7 @@ import se.snc.camera.data.SoundChoice
 import se.snc.camera.data.TimerOption
 import se.snc.camera.data.VideoQualityOption
 import se.snc.camera.util.BtRemotes
+import se.snc.camera.util.BtState
 import se.snc.camera.util.CustomSoundPlayer
 import se.snc.camera.util.CustomSounds
 import se.snc.camera.util.await
@@ -1014,7 +1015,14 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             val source = remoteAnalysis ?: assistAnalysis ?: nightAnalysis
             Log.i(TAG, "Fjärr: lyssnar (analys ${source?.resolutionInfo?.resolution}, kamera $boundId, ${cam.cameraInfo.sensorRotationDegrees}°)")
         }
-        if (remoteOn && !remote) Log.i(TAG, "Fjärr: Bluetooth (${BtRemotes.names.value.ifEmpty { listOf("ingen ansluten") }.joinToString()})")
+        if (remoteOn && !remote) {
+            val bt = when (BtRemotes.state.value) {
+                BtState.OFF -> "Bluetooth är av"
+                BtState.NONE -> "ingen fjärr hittad"
+                BtState.CONNECTED -> BtRemotes.names.value.joinToString()
+            }
+            Log.i(TAG, "Fjärr: Bluetooth ($bt)")
+        }
         _state.update {
             it.copy(
                 remoteListening = listening || (remoteOn && !remote),

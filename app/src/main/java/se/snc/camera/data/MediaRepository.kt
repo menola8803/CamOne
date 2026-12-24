@@ -473,7 +473,16 @@ class MediaRepository(private val context: Context) {
                 Log.w("MediaRepository", "$column kunde inte ändras på ${item.name}: $e")
                 0
             }
-            if (count <= 0) notDone += item
+            if (count <= 0) {
+                notDone += item
+            } else {
+                // Kontroll: Android kan svara att raden ändrats utan att värdet ändrades
+                val now = flagValue(item, column)
+                if (now != null && now != value) {
+                    Log.w("MediaRepository", "$column ändrades inte på ${item.name} (svar $count) – Androids dialog")
+                    notDone += item
+                }
+            }
         }
         if (notDone.size < items.size) notifyChanged()
         if (notDone.isEmpty()) return@withContext MediaOp.Done
@@ -482,6 +491,13 @@ class MediaRepository(private val context: Context) {
             MediaOp.Failed
         }
     }
+
+    /** Värdet (favorit eller papperskorg) som det står i MediaStore just nu, eller null om det inte går att läsa. */
+    private fun flagValue(item: MediaItem, column: String): Boolean? = runCatching {
+        resolver.query(item.requestUri, arrayOf(column), trashArgs(), null)?.use { c ->
+            if (c.moveToFirst()) c.getInt(0) == 1 else null
+        }
+    }.getOrNull()
 
     /** Favorit eller inte. */
     suspend fun setFavorite(items: List<MediaItem>, favorite: Boolean): MediaOp =
@@ -496,6 +512,12 @@ class MediaRepository(private val context: Context) {
             MediaStore.createTrashRequest(resolver, uris, trashed).intentSender
         }
         if (!trashed && r == MediaOp.Done) items.forEach { runCatching { trashThumbFile(it).delete() } }
+        val what = if (trashed) "flyttad till papperskorgen" else "återställd"
+        Log.i("MediaRepository", "${items.joinToString { it.name }}: " + when (r) {
+            MediaOp.Done -> what
+            is MediaOp.NeedsConsent -> "Androids dialog behövs"
+            MediaOp.Failed -> "kunde inte ändras"
+        })
         return r
     }
 

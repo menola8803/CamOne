@@ -2,6 +2,13 @@
 
 Varje version beskrivs här och under **Releases** på GitHub. Punktlistan för versionen visas också i appen under **Inställningar → Uppdateringar** när en ny version finns.
 
+## Version 1.17.2 – 2026-12-24
+
+- Fjärrutlösaren: symbolen i självutlösarknappen visar fjärrens läge när Fjärr är valt – fjärrkontrollen för IR, och för BT Bluetooth-tecknet i guld (ansluten) eller grått (Bluetooth av, eller ingen fjärr hittad). Märket under sökaren är borttaget.
+- Telefonens egna knappenheter (t.ex. "uinput_nav") räknas inte längre som Bluetooth-fjärrkontroll, och när Bluetooth är av räknas ingen enhet. Deras knappar tar inte heller bilder.
+- Inställningar › Fjärrutlösare visar "Ansluten: …", "Ingen Bluetooth-fjärr hittad" eller "Bluetooth är av".
+- Bildvisaren: Ta bort frågar först ("Flytta till papperskorgen?"). Appen kontrollerar efteråt att filen verkligen flyttades; annars visas Androids egen fråga.
+
 ## Version 1.17.1 – 2026-12-19
 
 - Slutarljud: välj Av, Telefonens eller Eget ljud under Inställningar › Allmänt. Med Eget ljud väljer du en ljudfil i telefonen (MP3, M4A, OGG, WAV, FLAC och fler). Tystnad i början och slutet klipps bort, högst 2 sekunder spelas och ljudet spelas upp direkt när du valt det. Gäller alla bilder: avtryckaren, volymknapparna, Bluetooth-fjärrkontroller och Fjärr.

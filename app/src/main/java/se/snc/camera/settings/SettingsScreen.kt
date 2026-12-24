@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import se.snc.camera.camera.Watermark
 import se.snc.camera.camera.WatermarkText
 import se.snc.camera.util.BtRemotes
+import se.snc.camera.util.BtState
 import se.snc.camera.util.CustomSounds
 import se.snc.camera.util.isGranted
 import java.text.SimpleDateFormat
@@ -316,10 +317,14 @@ fun SettingsScreen(
             )
             if (settings.remoteKind == RemoteKind.BT) {
                 val btNames by BtRemotes.names.collectAsState()
+                val btState by BtRemotes.state.collectAsState()
                 Text(
-                    if (btNames.isEmpty()) stringResource(R.string.remote_bt_none)
-                    else stringResource(R.string.remote_bt_connected, btNames.joinToString()),
-                    color = if (btNames.isEmpty()) Ui.Muted else Ui.Text,
+                    when {
+                        btState == BtState.OFF -> stringResource(R.string.remote_bt_off)
+                        btState == BtState.NONE || btNames.isEmpty() -> stringResource(R.string.remote_bt_none)
+                        else -> stringResource(R.string.remote_bt_connected, btNames.joinToString())
+                    },
+                    color = if (btState == BtState.CONNECTED) Ui.Text else Ui.Muted,
                     fontFamily = BodyFont,
                     fontSize = 13.sp,
                     lineHeight = 18.sp

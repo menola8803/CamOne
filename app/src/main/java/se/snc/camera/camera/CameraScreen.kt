@@ -56,6 +56,9 @@ import androidx.compose.material.icons.rounded.HdrOff
 import androidx.compose.material.icons.rounded.HdrOn
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BluetoothConnected
+import androidx.compose.material.icons.rounded.BluetoothDisabled
 import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TimerOff
@@ -127,6 +130,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.Role
+import se.snc.camera.util.BtState
+import se.snc.camera.data.RemoteKind
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import se.snc.camera.ui.theme.GlassStrong
 import se.snc.camera.ui.theme.Glass
 import se.snc.camera.ui.theme.GlassLine
@@ -387,9 +394,9 @@ private fun CameraContent(
     // Fjärrutlösaren: bildrutan visas (och tar nyp och dra) när självutlösaren står på Fjärr
     val remoteMode = settings.timer == TimerOption.REMOTE && state.mode.hasRemote
     val frameShown by rememberUpdatedState(remoteMode && settings.remoteFrame)
-    // Bluetooth-fjärrkontroller: anslutna och senaste trycket
+    // Bluetooth-fjärrkontroller: anslutna, och om Bluetooth är på (symbolen i självutlösarknappen)
     val btNames by BtRemotes.names.collectAsState()
-    val btPressed by BtRemotes.pressed.collectAsState()
+    val btState by BtRemotes.state.collectAsState()
     var vfHeightPx by remember { mutableIntStateOf(0) }
     val dualLayout = rememberDualLayout()
     val density = LocalDensity.current
@@ -578,7 +585,8 @@ private fun CameraContent(
                     state = state,
                     frameShown = settings.remoteFrame,
                     topPadding = overlayTop,
-                    btNames = btNames
+                    btNames = btNames,
+                    btState = btState
                 )
             }
 
@@ -714,6 +722,8 @@ private fun CameraContent(
             state = state,
             flash = settings.flash,
             timer = settings.timer,
+            remoteKind = settings.remoteKind,
+            btState = btState,
             hdr = settings.hdr,
             grid = settings.grid,
             aspectLabel = if (settings.aspect == AspectOption.FULL) stringResource(R.string.aspect_full_short) else settings.aspect.label,
@@ -850,14 +860,6 @@ private fun CameraContent(
                     }
                 }
             }
-
-            // Bluetooth-fjärrkontrollen: namnet medan den är ansluten, "… tog bilden" när den trycks
-            BtBadge(
-                names = btNames,
-                pressed = btPressed,
-                video = state.mode.isVideo,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
 
             // Visar en stund vilken lins som tog över när man zoomar (t.ex. "Tele · 47 mm")
             var showLens by remember { mutableStateOf(false) }
@@ -1006,6 +1008,8 @@ private fun TopBar(
     state: CameraUiState,
     flash: FlashOption,
     timer: TimerOption,
+    remoteKind: RemoteKind,
+    btState: BtState,
     hdr: Boolean,
     grid: GridOption,
     aspectLabel: String,
@@ -1100,17 +1104,36 @@ private fun TopBar(
             if (mode != CameraMode.SCAN && mode != CameraMode.PANORAMA) {
                 val remote = timer == TimerOption.REMOTE && mode.hasRemote
                 val off = timer == TimerOption.OFF || (timer == TimerOption.REMOTE && !mode.hasRemote)
+                // Fjärr: IR = fjärrkontrollen i guld; BT = Bluetooth-tecknet, guld när en fjärr är ansluten,
+                // grått när Bluetooth är av eller ingen fjärr hittas
+                val bt = remote && remoteKind == RemoteKind.BT
+                val btReady = bt && btState == BtState.CONNECTED
+                val timerState = when {
+                    !remote -> null
+                    !bt -> stringResource(R.string.remote_kind_ir)
+                    btState == BtState.OFF -> stringResource(R.string.remote_bt_off_short)
+                    btState == BtState.NONE -> stringResource(R.string.remote_bt_none_short)
+                    else -> stringResource(R.string.remote_kind_bt)
+                }
                 GlassIconButton(
                     size = iconSize,
                     icon = when {
+                        bt && btState == BtState.OFF -> Icons.Rounded.BluetoothDisabled
+                        bt && btState == BtState.NONE -> Icons.Rounded.Bluetooth
+                        bt -> Icons.Rounded.BluetoothConnected
                         remote -> Icons.Rounded.SettingsRemote
                         off -> Icons.Rounded.TimerOff
                         else -> Icons.Rounded.Timer
                     },
                     contentDescription = stringResource(R.string.cd_timer),
                     onClick = onTimer,
+                    modifier = if (timerState != null) Modifier.semantics { stateDescription = timerState } else Modifier,
                     rotation = rotation,
-                    tint = if (off) Usb.Text else CameraYellow,
+                    tint = when {
+                        bt && !btReady -> Usb.Muted
+                        off -> Usb.Text
+                        else -> CameraYellow
+                    },
                     badge = if (off || remote) null else "${timer.seconds}s"
                 )
             }

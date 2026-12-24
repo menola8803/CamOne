@@ -451,6 +451,10 @@
     <string name="viewer_restored">Återställd</string>
     <string name="viewer_no_favorites">Inga favoriter än – tryck på hjärtat på en bild eller film</string>
     <string name="viewer_trash_empty">Papperskorgen är tom</string>
+    <string name="viewer_trash_title">Flytta till papperskorgen?</string>
+    <string name="viewer_trash_text">Bilden kan återställas från Papperskorgen i 30 dagar.</string>
+    <string name="viewer_trash_text_video">Filmen kan återställas från Papperskorgen i 30 dagar.</string>
+    <string name="viewer_trash_confirm">Flytta</string>
     <string name="viewer_delete_title">Radera för gott?</string>
     <string name="viewer_delete_confirm">Radera för gott</string>
     <string name="viewer_op_failed">Filen kunde inte ändras</string>
@@ -514,12 +518,13 @@
     <string name="remote_kind_ir">IR (tv-fjärr)</string>
     <string name="remote_kind_bt">BT (Bluetooth)</string>
     <string name="remote_bt_connected">Ansluten: %1$s. Kameran letar inte efter IR-ljus.</string>
-    <string name="remote_bt_none">Ingen Bluetooth-fjärrkontroll ansluten. Para ihop den i telefonens Bluetooth-inställningar.</string>
+    <string name="remote_bt_none">Ingen Bluetooth-fjärr hittad. Para ihop den i telefonens Bluetooth-inställningar.</string>
     <string name="remote_hint_bt">Tryck på %1$s</string>
-    <string name="remote_hint_bt_none">Ingen Bluetooth-fjärrkontroll ansluten – avtryckaren fungerar</string>
-    <string name="bt_took_photo">%1$s tog bilden</string>
-    <string name="bt_pressed">%1$s tryckte</string>
-    <string name="cd_bt_remote">Bluetooth-fjärrkontroll: %1$s</string>
+    <string name="remote_bt_off">Bluetooth är av. Slå på det för att använda en Bluetooth-fjärr.</string>
+    <string name="remote_bt_off_short">Bluetooth är av</string>
+    <string name="remote_bt_none_short">Ingen Bluetooth-fjärr hittad</string>
+    <string name="remote_hint_bt_off">Bluetooth är av – avtryckaren fungerar</string>
+    <string name="remote_hint_bt_none">Ingen Bluetooth-fjärr hittad – avtryckaren fungerar</string>
     <!-- Fjärrutlösare -->
     <string name="remote_on">Fjärrutlösare på</string>
     <string name="remote_hint">Rikta fjärrkontrollen mot kameran och tryck på valfri knapp</string>

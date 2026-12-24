@@ -248,10 +248,23 @@ sleep 3
 # Ta bort flyttar till papperskorgen (appens egen bild: ingen dialog från Android). Papperskorgens filer
 # heter .trashed-… och syns inte i ls.
 TB=$(count '\.jpg')
+# Ta bort frågar först (1.17.2): Avbryt låter bilden ligga kvar, Flytta flyttar den
 tap --text "Delete"
+sleep 2
+shot 12c0-fraga
+check "Ta bort frågar först" $UI exists --text "Move to trash?" --timeout 4
+tap --text "Cancel"
+sleep 2
+TC=$(count '\.jpg')
+check "Avbryt låter bilden ligga kvar ($TB → $TC)" [ "$TC" -eq "$TB" ]
+check "Avbryt visar inte Ångra" sh -c "! $UI exists --text 'Moved to trash' --timeout 2"
+tap --text "Delete"
+sleep 2
+tap --text "Move"
 sleep 2
 shot 12c-flyttad
 check "Ta bort visar Ångra" $UI exists --text "Moved to trash" --timeout 4
+check "Loggen säger att bilden flyttades" sh -c "adb logcat -d -s MediaRepository:V 2>/dev/null | grep -q 'flyttad till papperskorgen'"
 # Ångra syns i 8 s – tryck direkt
 tap --text "Undo"
 TA=$(count '\.jpg')
@@ -260,6 +273,8 @@ TU=$(count '\.jpg')
 log "  Papperskorg: före $TB, efter Ta bort och Ångra $TU"
 check "Ångra tar tillbaka bilden ($TB → $TU)" [ "$TU" -eq "$TB" ]
 tap --text "Delete"
+sleep 2
+tap --text "Move"
 sleep 3
 tap --text "Trash"
 sleep 4
@@ -277,6 +292,8 @@ check "Papperskorgen är tom efter återställningen" $UI exists --text "The tra
 tap --text "All"
 sleep 3
 tap --text "Delete"
+sleep 2
+tap --text "Move"
 sleep 3
 tap --text "Trash"
 sleep 4
@@ -979,7 +996,8 @@ shot 21b2-installningar-fjarr
 $UI tap --text "BT (Bluetooth)" --scroll --timeout 10 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte BT (Bluetooth)"
 sleep 2
 shot 21b3-installningar-bt
-check "BT: visar att ingen Bluetooth-fjärrkontroll är ansluten" $UI exists --contains "No Bluetooth remote connected" --scroll --timeout 10
+check "BT: visar att Bluetooth är av eller att ingen fjärr hittas" sh -c "$UI exists --contains 'Bluetooth is off' --scroll --timeout 10 || $UI exists --contains 'No Bluetooth remote found' --scroll --timeout 10"
+log "  $(adb logcat -d -s SncCamera:V 2>/dev/null | grep -o 'Bluetooth: [^,]*' | tail -1)"
 check "BT: valet av kamera som ser fjärrkontrollen är dolt" bash -c "! $UI exists --text 'Camera that sees the remote' --timeout 2"
 $UI tap --text "IR (TV remote)" --scroll --timeout 10 >> "$OUT/ui.log" 2>&1 || bad "Hittade inte IR (TV remote)"
 sleep 2

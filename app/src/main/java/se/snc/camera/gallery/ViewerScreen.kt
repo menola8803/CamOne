@@ -167,6 +167,8 @@ fun ViewerScreen(
             }
         }
         var confirmDelete by remember { mutableStateOf<List<MediaItem>?>(null) }
+        // Ta bort frågar först (filen går att återställa från papperskorgen i 30 dagar)
+        var confirmTrash by remember { mutableStateOf<MediaItem?>(null) }
         val failedText = stringResource(R.string.viewer_op_failed)
 
         fun perform(op: suspend () -> MediaOp, onDone: () -> Unit = {}) {
@@ -316,8 +318,8 @@ fun ViewerScreen(
                                 }
                                 BottomAction(Icons.Outlined.Info, stringResource(R.string.action_info)) { showInfo = true }
                                 BottomAction(Icons.Outlined.Delete, stringResource(R.string.action_delete), tint = Usb.Danger) {
-                                    // Till papperskorgen (går att ångra en stund och återställa i 30 dagar)
-                                    perform({ media.setTrashed(listOf(item), true) }) { undoItem = item }
+                                    // Till papperskorgen efter en fråga (går att ångra en stund och återställa i 30 dagar)
+                                    confirmTrash = item
                                 }
                             }
                         }
@@ -341,6 +343,29 @@ fun ViewerScreen(
                     UndoPill(onUndo = { perform({ media.setTrashed(listOf(undo), false) }) { undoItem = null } })
                 }
             }
+        }
+
+        confirmTrash?.let { toTrash ->
+            AlertDialog(
+                onDismissRequest = { confirmTrash = null },
+                containerColor = Usb.Card,
+                title = { Text(stringResource(R.string.viewer_trash_title), fontFamily = DisplayFont, fontWeight = FontWeight.Bold) },
+                text = {
+                    Text(
+                        stringResource(if (toTrash.isVideo) R.string.viewer_trash_text_video else R.string.viewer_trash_text),
+                        color = Usb.Muted
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmTrash = null
+                        perform({ media.setTrashed(listOf(toTrash), true) }) { undoItem = toTrash }
+                    }) { Text(stringResource(R.string.viewer_trash_confirm), color = Usb.Danger, fontWeight = FontWeight.Bold) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmTrash = null }) { Text(stringResource(R.string.cancel), color = Usb.Muted) }
+                }
+            )
         }
 
         confirmDelete?.let { toDelete ->
